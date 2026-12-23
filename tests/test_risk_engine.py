@@ -275,3 +275,42 @@ def test_known_serious_risk_still_shows_when_key_facts_are_missing() -> None:
 
     assert result.residual_risk.category in {RiskCategory.HIGH, RiskCategory.CRITICAL}
     assert result.residual_risk.missing_key_facts  # still reported next to the category
+
+
+# --- Bug 7: every score has a written reason and the weights are disclosed as judgement ---
+
+SCORED_SECTIONS = ("inherent", "residual_adjustments", "legal_uncertainty", "assessment_uncertainty")
+
+
+def _config() -> dict:
+    return json.loads(Path("app/knowledge_base/risk_factors.json").read_text(encoding="utf-8"))
+
+
+def test_every_scored_item_has_a_written_reason() -> None:
+    config = _config()
+    rationale = config["rationale"]
+    missing = [
+        f"{section}.{key}"
+        for section in SCORED_SECTIONS
+        for key in config[section]
+        if not rationale.get(section, {}).get(key, "").strip()
+    ]
+    missing += [key for key in ("score_bands", "mitigation_credit_limit", "key_facts_policy") if not rationale.get(key, "").strip()]
+    assert missing == []
+
+
+def test_no_reason_is_left_for_a_score_that_no_longer_exists() -> None:
+    config = _config()
+    stale = [
+        f"{section}.{key}" for section in SCORED_SECTIONS
+        for key in config["rationale"].get(section, {}) if key not in config[section]
+    ]
+    assert stale == []
+
+
+def test_weights_are_disclosed_as_the_authors_judgement() -> None:
+    disclaimer = _config()["weights_disclaimer"]
+    assert "own judgement" in disclaimer and "not official" in disclaimer
+
+    result = assess_risk(assessment())
+    assert disclaimer in result.assessment_limitations

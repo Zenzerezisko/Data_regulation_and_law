@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "model_version": "2026-12-17",
+  "model_version": "2026-12-23",
   "methodology": "Transparent additive point model. Inherent risk is the exposure before reported controls. Residual risk starts with inherent risk, adds reported exposure and subtracts limited control credits. Unknown facts add no exposure points; they are scored separately as assessment uncertainty. Legal uncertainty and assessment uncertainty are scored separately. Scores are screening aids, not probabilities, legal findings, or certification.",
   "score_bands": [
     {"category": "low", "minimum": 0, "maximum": 19},
@@ -72,5 +72,59 @@
     "explanation": "If 3 or more of the 7 key facts are unknown, a low or medium residual score is replaced by insufficient_information. A high or critical result from known facts is always kept."
   },
   "maximum_score": 100,
-  "mitigation_credit_limit": 25
+  "mitigation_credit_limit": 25,
+  "weights_disclaimer": "All point values, bands and limits in this file are the project author's own judgement for screening and prioritisation. They are not official values from the GDPR, the EDPB, the European Commission or any supervisory authority, and they are not statistically calibrated.",
+  "rationale": {
+    "score_bands": "Four bands on a 0-100 scale so a reviewer can triage quickly. Cut-offs at 20, 40 and 70 mean one serious factor alone (about 15-25 points) lands in medium, two or three together reach high, and critical needs many independent problems at once.",
+    "mitigation_credit_limit": "Reported controls can reduce residual risk by at most 25 points. Controls are self-reported and unverified, so a long list of claimed safeguards must not be able to cancel out serious exposure.",
+    "key_facts_policy": "With 3 or more of the 7 key facts unknown, a low or medium total mostly reflects missing answers, so it is shown as insufficient_information. Known high or critical exposure is never hidden.",
+    "inherent": {
+      "data_sensitivity": "Largest inherent factor, because the harm to people if data is exposed depends most on what the data is. Points rise with sensitivity: moderate 7, sensitive 15, special-category 22 (GDPR Article 9 data), criminal-offence 25 (Article 10 data, which has the strictest handling rules). Low and unknown add 0; unknown is scored as assessment uncertainty instead.",
+      "data_volume": "More records means more people affected by any incident. Steps of 5 points (medium 5, high 10, very high 15) keep volume below sensitivity: a small set of health records is treated as more serious than a large set of low-risk data.",
+      "data_minimisation_opportunity": "8 points when the user reports that less data could be sent. This is exposure that could be avoided, and avoidable exposure deserves attention (GDPR Article 5(1)(c)). No and unknown add 0.",
+      "subprocessor_count": "Each extra subprocessor is another organisation and location with possible access, so complexity grows with the count: one 3, two to five 6, six or more 10. Capped at 10 because the count is only a rough stand-in for the real access paths.",
+      "cross_border_route": "A small 4 points when a Chapter V transfer is indicated, for the extra legal and access considerations of a cross-border route. Deliberately small: country identity alone is not a risk rating, and route legality is scored under legal uncertainty."
+    },
+    "residual_adjustments": {
+      "plaintext_access": "14 points when the vendor can read the data in plain form. This is the main technical condition that turns any vendor-side breach or compelled disclosure into real exposure.",
+      "subprocessor_plaintext_access": "8 points when subprocessors can read plain data. Lower than the vendor's 14 because it is usually narrower access, but it adds more parties that can read the data.",
+      "encryption_in_transit": "12 points if absent, because unencrypted transfer over networks is a basic and well-known weakness. Only -3 if present, because transport encryption is an expected baseline rather than a strong reduction.",
+      "encryption_at_rest": "8 points if absent and -3 if present. Lower than transit because at-rest encryption mainly protects against storage theft, not against a vendor that holds the keys.",
+      "pseudonymisation": "-5 when reported, because it reduces linkability. No penalty if absent, because it is not always feasible for the service.",
+      "exporter_key_control_without_plaintext_need": "-8, the largest single credit, only when the exporter holds the keys AND the service does not need readable data. Only then is the vendor technically unable to read the data.",
+      "reported_access_controls": "-3 when access controls are described. Small, because a written description is not evidence that the controls work.",
+      "retention_profile": "Keeping data longer extends exposure over time: defined but long 5, indefinite 10 (GDPR Article 5(1)(e), storage limitation). Justified and unknown add 0.",
+      "government_access_risk": "Assessor-supplied band only, never derived from the country name: low 2, medium 7, high 14. High equals vendor plaintext access, because compelled access works through the same plaintext exposure."
+    },
+    "legal_uncertainty": {
+      "no_transfer_assessment": "12 points when no transfer screening was run, because whether Chapter V applies is then completely open.",
+      "transfer_indeterminate": "18 points: screening ran but could not decide whether there is a transfer. Higher than not running it, because it confirms that key route facts are missing.",
+      "mechanism_unknown": "12 points: a transfer may need a mechanism, but none was stated.",
+      "mechanism_none_identified": "18 points: the user reports no mechanism for an indicated transfer. This is the most serious answer that does not contradict the knowledge base.",
+      "mechanism_reported_unverified": "5 points: a mechanism is named, but naming it does not show that it applies or is documented.",
+      "adequacy_claim_without_identified_decision": "20 points, deliberately more than none_identified (18): claiming an adequacy decision that the knowledge base does not record must never score better than admitting there is no mechanism.",
+      "conditional_adequacy_scope": "8 points: the adequacy decision only covers some recipients (e.g. certified organisations), so eligibility has to be checked.",
+      "adequacy_decision_scope_review": "4 points: a countrywide decision exists, but it still needs a check that it is in force and covers this processing.",
+      "scc_documentation_missing_or_unknown": "8 points: SCCs are named but the signed clauses are not reported as available.",
+      "tia_missing_or_unknown": "7 points: a transfer impact assessment is not reported for an SCC route. The tool does not decide whether one is legally required.",
+      "dpa_missing_or_unknown": "7 points: the processor contract (GDPR Article 28) is not reported as available. A core contractual document.",
+      "privacy_policy_missing_or_unknown": "3 points: lower weight, because a vendor privacy policy is transparency evidence rather than a contractual safeguard.",
+      "subprocessor_list_missing_or_unknown": "6 points: without the list, onward recipients and transfers cannot be mapped.",
+      "government_access_review_missing": "8 points: no completed government-access assessment is established.",
+      "government_access_review_not_done": "10 points: the user reports the assessment was not done, which is slightly more definite than simply missing."
+    },
+    "assessment_uncertainty": {
+      "data_sensitivity_unknown": "3 points: sensitivity is the largest inherent factor, so not knowing it weakens the whole result.",
+      "data_volume_unknown": "4 points: volume is not asked in the base questionnaire, so it is often missing and needs a prompt.",
+      "data_minimisation_opportunity_unknown": "2 points: useful for improvement but less central to the overall result.",
+      "subprocessor_count_unknown": "3 points: unknown subprocessors hide possible onward access.",
+      "plaintext_access_unknown": "3 points: plaintext access is the largest residual factor, so not knowing it matters.",
+      "security_documentation_missing_or_unknown": "4 points: no evidence supports any of the reported controls.",
+      "retention_profile_unknown": "3 points: storage-limitation exposure cannot be judged.",
+      "retention_period_missing": "3 points: no retention period or criteria were given.",
+      "security_safeguard_status_insufficient_information": "8 points: the safeguards analyzer could not reach a view at all, which is the biggest single gap in the security picture.",
+      "security_safeguard_status_review_required": "5 points: some safeguard facts are present but need review.",
+      "security_safeguard_status_elevated_residual_risk": "2 points: the facts are known and show elevated risk. That risk is scored in residual risk, so only a little uncertainty is added here."
+    }
+  }
 }

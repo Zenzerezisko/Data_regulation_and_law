@@ -529,6 +529,8 @@ def assess_risk(
         "Reported controls, certifications, transfer mechanisms, and adequacy coverage are not independently validated.",
         "Legal permissibility is assessed separately by the transfer analyzer and legal rules engine; these risk scores do not override those outputs.",
     ]
+    if config.get("weights_disclaimer"):
+        limitations.insert(0, config["weights_disclaimer"])
     if safeguards.status is SafeguardStatus.INSUFFICIENT_INFORMATION:
         limitations.extend(safeguards.residual_risks[:5])
 
