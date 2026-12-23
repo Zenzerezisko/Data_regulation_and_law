@@ -231,7 +231,7 @@ def _missing_key_facts(
 
 
 def _destination_recognised(transfer: TransferAssessmentResult) -> bool:
-    return bool(transfer.destination_country)
+    return transfer.destination_country_code is not None
 
 
 def _transfer_route_factor(

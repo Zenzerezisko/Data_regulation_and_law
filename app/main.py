@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.assessments import router as assessments_router
+from app.api.countries import router as countries_router
 
 app = FastAPI(
     title="Cross-Border Data Transfer Assessment",
@@ -31,6 +32,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(assessments_router, prefix="/api")
+app.include_router(countries_router, prefix="/api")
 # Retain the earlier versioned path while clients move to /api/assessments.
 app.include_router(assessments_router, prefix="/api/v1", include_in_schema=False)
 

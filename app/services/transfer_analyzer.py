@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.assessment import AssessmentCreate
 from app.schemas.vendor import GDPRRole, KnowledgeStatus
+from app.services.countries import Country, resolve_country, unrecognised_country_message
 
 DEFAULT_RULES_PATH = Path(__file__).resolve().parents[1] / "knowledge_base" / "transfer_rules.json"
 
@@ -72,6 +73,9 @@ class OnwardTransfer(BaseModel):
 class TransferAssessmentResult(BaseModel):
     status: TransferStatus
     destination_country: Optional[str]
+    # ISO 3166-1 alpha-2 code; None when the destination is missing or not
+    # recognised. Defaults to None so older saved assessments still load.
+    destination_country_code: Optional[str] = None
     exporter_role: GDPRRole
     importer_role: GDPRRole
     recipient_subject_to_gdpr_article_3: KnowledgeStatus
@@ -102,30 +106,18 @@ def _load_rules(path: Union[str, Path]) -> Dict[str, Any]:
     return data
 
 
-def _normalise(value: Optional[str]) -> str:
-    return " ".join((value or "").casefold().replace(".", "").split())
-
-
-def _find_country_entry(value: Optional[str], entries: List[Dict[str, Any]], name_key: str) -> Optional[Dict[str, Any]]:
-    key = _normalise(value)
-    if not key:
-        return None
-    for entry in entries:
-        if key == _normalise(entry[name_key]) or any(key == _normalise(alias) for alias in entry.get("aliases", [])):
-            return entry
-    return None
-
-
 def _pick_country(*values: Optional[str]) -> Optional[str]:
     return next((value for value in values if value and value.strip()), None)
 
 
 def _adequacy(
-    destination: Optional[str], reported_coverage: Optional[KnowledgeStatus], rules: Dict[str, Any]
+    destination: Optional[Country], reported_coverage: Optional[KnowledgeStatus], rules: Dict[str, Any]
 ) -> tuple[AdequacyStatus, Optional[str]]:
-    if not destination:
+    if destination is None:
         return AdequacyStatus.DESTINATION_UNKNOWN, None
-    entry = _find_country_entry(destination, rules["adequacy_decisions"], "destination")
+    entry = next(
+        (item for item in rules["adequacy_decisions"] if item["country_code"] == destination.code), None
+    )
     if entry is None:
         return AdequacyStatus.NO_DECISION_IDENTIFIED_IN_KNOWLEDGE_BASE, None
     scope = entry["scope"]
@@ -182,9 +174,10 @@ def analyze_transfer(
         assessment.vendor_questionnaire.country_of_establishment if assessment.vendor_questionnaire else None,
         assessment.destination_country,
     )
-    eu_eea = rules["eu_eea_jurisdictions"]
-    destination_is_eu_eea = _find_country_entry(destination, eu_eea, "name") is not None
-    adequacy_status, adequacy_scope = _adequacy(destination, assessment.adequacy_framework_coverage, rules)
+    destination_entry = resolve_country(destination)
+    eu_eea_codes = {item["code"] for item in rules["eu_eea_jurisdictions"]}
+    destination_is_eu_eea = destination_entry is not None and destination_entry.code in eu_eea_codes
+    adequacy_status, adequacy_scope = _adequacy(destination_entry, assessment.adequacy_framework_coverage, rules)
 
     missing: List[str] = []
     review: List[str] = []
@@ -192,6 +185,10 @@ def analyze_transfer(
 
     if not destination:
         missing.append("Importer/destination country is not identified.")
+    elif destination_entry is None:
+        # Never treat an unrecognised name as a third country: that would
+        # report a transfer for a typo or a native-language name.
+        missing.append(f"Importer/destination country {unrecognised_country_message(destination)}")
     if context.exporter_subject_to_gdpr is KnowledgeStatus.UNKNOWN:
         missing.append("Whether the exporter is subject to the GDPR for this processing is unknown.")
     if exporter_role is GDPRRole.UNKNOWN:
@@ -215,7 +212,7 @@ def analyze_transfer(
         and exporter_role is not GDPRRole.UNKNOWN
         and context.personal_data_made_available is KnowledgeStatus.YES
         and importer_role is not GDPRRole.UNKNOWN
-        and destination is not None
+        and destination_entry is not None
         and not destination_is_eu_eea
     )
 
@@ -290,6 +287,7 @@ def analyze_transfer(
     return TransferAssessmentResult(
         status=status,
         destination_country=destination,
+        destination_country_code=destination_entry.code if destination_entry else None,
         exporter_role=exporter_role,
         importer_role=importer_role,
         recipient_subject_to_gdpr_article_3=context.recipient_subject_to_gdpr_article_3,

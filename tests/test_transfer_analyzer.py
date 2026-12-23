@@ -88,7 +88,8 @@ def test_countrywide_adequacy_is_read_from_knowledge_base() -> None:
 
     assert result.adequacy_coverage is AdequacyStatus.COUNTRYWIDE_DECISION_IDENTIFIED
     assert result.adequacy_scope == "countrywide"
-    assert result.rules_version == "2026-12-17"
+    assert result.rules_version == "2026-12-23"
+    assert result.destination_country_code == "BR"
 
 
 def test_conditional_us_adequacy_requires_reported_coverage() -> None:
