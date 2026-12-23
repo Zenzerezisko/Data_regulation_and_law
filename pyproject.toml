@@ -23,8 +23,5 @@ testpaths = ["tests"]
 [tool.vercel]
 entrypoint = "app.main:app"
 
-[tool.vercel.scripts]
-build = "npm --prefix frontend ci && npm --prefix frontend run build"
-
 [tool.vercel.fastapi.static]
 exclude = true
