@@ -37,3 +37,11 @@ describe('recommendations (Phase 2 bug 7)', () => {
     expect(shown()).toHaveLength(assessment.recommendations.length);
   });
 });
+
+describe('country names (Phase 2 bug 2)', () => {
+  it('shows country names, not codes, on the result page', async () => {
+    renderAt(`/assessments/${assessment.assessment_id}`, <App />);
+    const destination = await screen.findByText('Destination');
+    expect(destination.nextElementSibling).toHaveTextContent('India');
+  });
+});

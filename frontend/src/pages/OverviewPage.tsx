@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Loading } from '../components/ui/States';
 import { PageHeading, SectionTitle, StatusPill } from '../components/ui/Status';
 import { formatDate, riskTone } from '../utils/display';
 import { TransferAtlas } from '../components/map/TransferAtlas';
+import { CountryName } from '../hooks/useCountries';
 
 export default function OverviewPage() {
   const query = useAssessmentList(0, 100);
@@ -25,7 +26,7 @@ export default function OverviewPage() {
       <div className="metrics-grid">{gaps.map(([label, value, note, Icon]) => <div className="metric-panel" key={label}><div className="metric-top"><span>{label}</span><Icon size={16} /></div><strong>{value}</strong><small>{note}</small></div>)}</div>
       <div className="overview-grid"><section className="panel map-panel"><div className="panel-heading"><div><span className="section-kicker">Live global view</span><h2>Transfer landscape</h2></div><Link className="subtle-link" to="/map">Explore map <ArrowUpRight size={14} /></Link></div><TransferAtlas /></section>
         <section className="panel recent-panel"><div className="panel-heading"><div><span className="section-kicker">Workspace activity</span><h2>Recent assessments</h2></div><Link className="subtle-link" to="/assessments">View all <ArrowUpRight size={14} /></Link></div>
-          {assessments.length === 0 ? <EmptyState title="No assessments yet">Create an assessment to see vendor and transfer findings here.</EmptyState> : <div className="recent-list">{assessments.slice(0, 6).map((item) => <Link className="recent-row" to={`/assessments/${item.assessment_id}`} key={item.assessment_id}><span className="recent-mark"><Globe2 size={16} /></span><span className="recent-main"><strong>{item.vendor_name}</strong><small>{item.vendor_country || 'Country not provided'} · {formatDate(item.created_at)}</small></span><span className={`risk-dot risk-${riskTone(item.risk_categories.residual)}`} /><StatusPill value={item.transfer_status} /><ArrowUpRight size={14} className="muted-icon" /></Link>)}</div>}
+          {assessments.length === 0 ? <EmptyState title="No assessments yet">Create an assessment to see vendor and transfer findings here.</EmptyState> : <div className="recent-list">{assessments.slice(0, 6).map((item) => <Link className="recent-row" to={`/assessments/${item.assessment_id}`} key={item.assessment_id}><span className="recent-mark"><Globe2 size={16} /></span><span className="recent-main"><strong>{item.vendor_name}</strong><small><CountryName value={item.vendor_country} /> · {formatDate(item.created_at)}</small></span><span className={`risk-dot risk-${riskTone(item.risk_categories.residual)}`} /><StatusPill value={item.transfer_status} /><ArrowUpRight size={14} className="muted-icon" /></Link>)}</div>}
         </section>
       </div>
       <section className="panel lower-panel"><SectionTitle kicker="Assessment signals" title="Current review picture" trailing={<span className="data-source-note">Based on {query.data?.total ?? 0} saved records</span>} />

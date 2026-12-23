@@ -1,4 +1,4 @@
-import type { ApiError, AssessmentPage, AssessmentResult, AssessmentSubmission } from '../types/models';
+import type { ApiError, AssessmentPage, AssessmentResult, AssessmentSubmission, CountryList } from '../types/models';
 
 // Relative requests connect to FastAPI through Vite's local proxy in development
 // and to the same Vercel deployment in production. Set VITE_API_BASE_URL only
@@ -61,6 +61,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   list: (skip = 0, limit = 20, signal?: AbortSignal) => request<AssessmentPage>(`/api/assessments?skip=${skip}&limit=${limit}`, { signal }),
   get: (id: string, signal?: AbortSignal) => request<AssessmentResult>(`/api/assessments/${encodeURIComponent(id)}`, { signal }),
+  countries: (signal?: AbortSignal) => request<CountryList>('/api/countries', { signal }),
   create: (input: AssessmentSubmission) => request<AssessmentResult>('/api/assessments', { method: 'POST', body: JSON.stringify(input) }),
   baseUrl: API_BASE || window.location.origin,
 };

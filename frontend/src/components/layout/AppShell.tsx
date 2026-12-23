@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Activity, AlertTriangle, ArrowLeftRight, ChevronLeft, Compass, FilePlus2, FileText, Globe2, Menu, Search, Settings2, Shield } from 'lucide-react';
 import clsx from 'clsx';
 import { useAssessmentList } from '../../hooks/useAssessments';
+import { useCountryLookup } from '../../hooks/useCountries';
 
 const nav = [
   { label: 'Overview', to: '/', icon: Compass },
@@ -40,7 +41,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const assessments = useAssessmentList(0, 100);
-  const matches = (assessments.data?.items ?? []).filter((item) => `${item.vendor_name} ${item.vendor_country ?? ''} ${item.title}`.toLowerCase().includes(search.toLowerCase())).slice(0, 6);
+  const countries = useCountryLookup();
+  const matches = (assessments.data?.items ?? []).filter((item) => `${item.vendor_name} ${countries.label(item.vendor_country)} ${item.title}`.toLowerCase().includes(search.toLowerCase())).slice(0, 6);
   return <div className="app-shell"><CursorRing />
     {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className={clsx('sidebar', collapsed && 'sidebar-collapsed', mobileOpen && 'sidebar-mobile-open')} aria-label="Main navigation">
@@ -49,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!collapsed && <div className="sidebar-bottom"><div className={`system-status ${assessments.isError ? 'system-error' : ''}`}><span className={assessments.isSuccess ? 'live-dot' : 'connection-dot'} /><div><strong>{assessments.isLoading ? 'Connecting…' : assessments.isSuccess ? 'API connected' : 'API unavailable'}</strong><small>Assessment service reachability</small></div></div></div>}
     </aside>
     <main className="main-column">
-      <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19} /></button><div className="breadcrumb"><strong>{currentPage}</strong></div><div className="topbar-tools"><div className="global-search"><label className="search-box"><Search size={16} /><input ref={searchRef} type="search" placeholder="Search assessments" aria-label="Search assessments" value={search} onFocus={() => setSearchOpen(true)} onChange={(event) => { setSearch(event.target.value); setSearchOpen(true); }} onKeyDown={(event) => { if (event.key === 'Escape') setSearchOpen(false); }} /><kbd aria-hidden="true">{isMac ? '⌘ K' : 'Ctrl K'}</kbd></label>{searchOpen && search && <div className="search-results">{matches.length ? matches.map((item) => <NavLink key={item.assessment_id} to={`/assessments/${item.assessment_id}`} onClick={() => { setSearchOpen(false); setSearch(''); }}><strong>{item.vendor_name}</strong><small>{item.title} · {item.vendor_country ?? 'Country unavailable'}</small></NavLink>) : <div className="search-no-results">{assessments.isLoading ? 'Searching saved assessments…' : 'No matching saved assessments'}</div>}</div>}</div></div></header>
+      <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19} /></button><div className="breadcrumb"><strong>{currentPage}</strong></div><div className="topbar-tools"><div className="global-search"><label className="search-box"><Search size={16} /><input ref={searchRef} type="search" placeholder="Search assessments" aria-label="Search assessments" value={search} onFocus={() => setSearchOpen(true)} onChange={(event) => { setSearch(event.target.value); setSearchOpen(true); }} onKeyDown={(event) => { if (event.key === 'Escape') setSearchOpen(false); }} /><kbd aria-hidden="true">{isMac ? '⌘ K' : 'Ctrl K'}</kbd></label>{searchOpen && search && <div className="search-results">{matches.length ? matches.map((item) => <NavLink key={item.assessment_id} to={`/assessments/${item.assessment_id}`} onClick={() => { setSearchOpen(false); setSearch(''); }}><strong>{item.vendor_name}</strong><small>{item.title} · {countries.label(item.vendor_country)}</small></NavLink>) : <div className="search-no-results">{assessments.isLoading ? 'Searching saved assessments…' : 'No matching saved assessments'}</div>}</div>}</div></div></header>
       <div className="page-content">{children}</div>
       <footer className="global-disclaimer"><Shield size={13} /><span>Indicative analysis to support professional review; not legal advice.</span><span className="footer-right"><Activity size={13} /> Decision support · Not a certification</span></footer>
     </main>

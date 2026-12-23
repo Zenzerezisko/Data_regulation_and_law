@@ -5,6 +5,7 @@ import { TransferAtlas } from '../components/map/TransferAtlas';
 import { assessmentKeys, useAssessmentList } from '../hooks/useAssessments';
 import { api } from '../services/api';
 import { EmptyState, ErrorState, Loading } from '../components/ui/States';
+import { CountryName } from '../hooks/useCountries';
 
 export default function MapPage() {
   const query = useAssessmentList(0, 100);
@@ -14,6 +15,6 @@ export default function MapPage() {
       <div className="panel map-page-panel"><TransferAtlas large /></div>
       <div className="map-legend"><span><i className="legend-dot dot-cyan" /> Transfer indicated</span><span><i className="legend-dot dot-amber" /> Unclear: facts missing</span><span><i className="legend-dot dot-muted" /> No transfer indicated</span></div>
       {!query.data?.items.length && <EmptyState title="No transfer routes to display">Saved assessments will appear in the route register after their details are loaded.</EmptyState>}
-      <section className="panel route-register"><div className="panel-heading"><div><h2>Routes in your latest 20 assessments</h2></div></div>{details.some((item) => item.isLoading) ? <Loading label="Loading route details" /> : details.length ? <div className="route-rows">{details.flatMap((result) => result.data ? [result.data] : []).map((item) => <Link className="route-row" to={`/assessments/${item.assessment_id}`} key={item.assessment_id}><span>{item.questionnaire.exporter_country} → {item.transfer_analysis.destination_country ?? 'Destination unavailable'}</span><span className="route-line"><i /></span><strong>{item.vendor_details.name}</strong><StatusPill value={item.transfer_status} /></Link>)}</div> : <EmptyState title="No routes yet">Save an assessment to see its route here.</EmptyState>}</section>
+      <section className="panel route-register"><div className="panel-heading"><div><h2>Routes in your latest 20 assessments</h2></div></div>{details.some((item) => item.isLoading) ? <Loading label="Loading route details" /> : details.length ? <div className="route-rows">{details.flatMap((result) => result.data ? [result.data] : []).map((item) => <Link className="route-row" to={`/assessments/${item.assessment_id}`} key={item.assessment_id}><span><CountryName value={item.questionnaire.exporter_country} /> → <CountryName value={item.transfer_analysis.destination_country} /></span><span className="route-line"><i /></span><strong>{item.vendor_details.name}</strong><StatusPill value={item.transfer_status} /></Link>)}</div> : <EmptyState title="No routes yet">Save an assessment to see its route here.</EmptyState>}</section>
     </>}</>;
 }
