@@ -321,7 +321,7 @@ def assess_risk(
     inherent_factors.append(_transfer_route_factor(transfer_assessment, config))
     destination = (
         transfer_assessment.destination_country if transfer_assessment and transfer_assessment.destination_country
-        else assessment.importer_country or assessment.destination_country
+        else assessment.destination_country
     )
     locations = list(dict.fromkeys([
         *([destination] if destination else []), *assessment.storage_locations, *assessment.remote_access_locations,
@@ -453,7 +453,7 @@ def assess_risk(
             add_legal("adequacy_scope", "Adequacy scope", legal_cfg["conditional_adequacy_scope"], "Adequacy coverage is conditional and recipient eligibility requires verification.")
         elif transfer_assessment.adequacy_coverage is AdequacyStatus.COUNTRYWIDE_DECISION_IDENTIFIED:
             add_legal("adequacy_scope", "Adequacy scope", legal_cfg["adequacy_decision_scope_review"], "An adequacy decision is identified; current applicability and scope still require review.")
-        if mechanism.value == "standard_contractual_clauses" and assessment.scc_status is not DocumentStatus.AVAILABLE:
+        if mechanism.value == "standard_contractual_clauses" and _document_status(assessment, "scc_documentation") is not DocumentStatus.AVAILABLE:
             add_legal("scc_documentation", "SCC documentation", legal_cfg["scc_documentation_missing_or_unknown"], "SCC route is reported but supporting documentation is not reported as available.")
         if mechanism.value == "standard_contractual_clauses" and assessment.transfer_impact_assessment_status is not DocumentStatus.AVAILABLE:
             add_legal("transfer_impact_assessment", "Transfer impact assessment", legal_cfg["tia_missing_or_unknown"], "A transfer assessment is not reported as available; the engine does not decide when one is legally required.")

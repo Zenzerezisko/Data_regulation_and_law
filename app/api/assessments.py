@@ -40,7 +40,6 @@ class AssessmentSubmission(AssessmentCreate):
     # so assessments saved before this validation (e.g. "Asdfgh") still open.
     @field_validator(
         "organisation_country", "exporter_country", "destination_country",
-        "data_exporter_country", "importer_country",
     )
     @classmethod
     def country_to_iso_code(cls, value: Optional[str]) -> Optional[str]:

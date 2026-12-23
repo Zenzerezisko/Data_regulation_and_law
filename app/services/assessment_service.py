@@ -53,7 +53,7 @@ class AssessmentService:
             legal_entity=vendor.legal_entity if vendor else None,
             country_of_establishment=(
                 vendor.country_of_establishment if vendor and vendor.country_of_establishment
-                else assessment.importer_country or assessment.destination_country
+                else assessment.destination_country
             ),
             gdpr_role=(
                 vendor.gdpr_role if vendor and vendor.gdpr_role is not GDPRRole.UNKNOWN

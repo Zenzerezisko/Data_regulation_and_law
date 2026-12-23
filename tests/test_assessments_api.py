@@ -35,7 +35,7 @@ def test_unknown_is_default_for_unprovided_safeguard_facts() -> None:
     payload = AssessmentCreate(**valid_assessment())
 
     assert payload.encryption_at_rest is KnowledgeStatus.UNKNOWN
-    assert payload.third_country_access is KnowledgeStatus.UNKNOWN
+    assert payload.encryption_in_transit is KnowledgeStatus.UNKNOWN
 
 
 def test_invalid_missing_required_fact_is_rejected() -> None:

@@ -144,7 +144,7 @@ def _evaluate_rule(
         if assessment.retention_period:
             triggers.append(f"Retention period is reported: {assessment.retention_period}")
         secondary_use = any(value is KnowledgeStatus.YES for value in (
-            assessment.model_training, assessment.other_secondary_purposes, assessment.secondary_purposes
+            assessment.model_training, assessment.other_secondary_purposes
         ))
         if secondary_use:
             triggers.append("The questionnaire reports model training or another secondary use.")

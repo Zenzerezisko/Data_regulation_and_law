@@ -208,7 +208,6 @@ def analyze_transfer(
         else assessment.vendor_role
     )
     destination = _pick_country(
-        assessment.importer_country,
         assessment.vendor_questionnaire.country_of_establishment if assessment.vendor_questionnaire else None,
         assessment.destination_country,
     )
@@ -311,7 +310,7 @@ def analyze_transfer(
     elif adequacy_status is AdequacyStatus.COUNTRYWIDE_DECISION_IDENTIFIED and status is not TransferStatus.NO_TRANSFER_INDICATED:
         review.append("Verify that the destination adequacy decision remains in force and covers the recipient, data, and transfer at issue.")
 
-    if assessment.transfer_mechanism.value == "standard_contractual_clauses" and assessment.scc_status.value != "available":
+    if assessment.transfer_mechanism.value == "standard_contractual_clauses" and assessment.document_status("scc_documentation").value != "available":
         review.append("The questionnaire names SCCs but does not report available SCC documentation; verify executed module, parties, annexes, and any required transfer assessment.")
     if assessment.transfer_impact_assessment_status.value in {"unknown", "requested"} and status is TransferStatus.TRANSFER_INDICATED:
         review.append("Confirm whether a transfer assessment is required and documented for the selected route; this analyzer does not determine sufficiency.")
