@@ -66,6 +66,10 @@
     "country_identity_points": 0,
     "explanation": "A country name or non-EEA location alone adds no risk points and is not a GDPR violation. Evaluate destination-specific legal access exposure and transfer-route evidence separately."
   },
+  "key_facts_policy": {
+    "minimum_unknown_key_facts_for_insufficient_information": 3,
+    "explanation": "If 3 or more of the 7 key facts are unknown, a low or medium residual score is replaced by insufficient_information. A high or critical result from known facts is always kept."
+  },
   "maximum_score": 100,
   "mitigation_credit_limit": 25
 }

@@ -385,6 +385,16 @@ def generate_recommendations(
                 legal_reference="GDPR Articles 44-46; EDPB Recommendations 01/2020",
                 evidence_required=["Destination-specific legal assessment", "Vendor access and demand-response information", "Key custody and plaintext architecture", "Effectiveness evidence for supplementary measures"],
                 suggested_remediation="Document the relevant legal and technical analysis with qualified counsel; add effective supplementary measures or redesign the flow where necessary.")
+        if risk_assessment.residual_risk.category is RiskCategory.INSUFFICIENT_INFORMATION:
+            _append(result, seen,
+                recommendation_id="risk_collect_key_facts",
+                action="Collect the missing key facts before relying on the residual-risk result",
+                triggering_issue=f"{len(risk_assessment.residual_risk.missing_key_facts)} key facts are unknown, so residual risk is reported as insufficient information rather than low.",
+                priority=RecommendationPriority.HIGH,
+                reason="A residual score built mostly from unknown answers would look reassuring without being supported by facts.",
+                legal_reference=None,
+                evidence_required=risk_assessment.residual_risk.missing_key_facts,
+                suggested_remediation="Answer each listed question with the vendor and the business owner, then re-run the assessment.")
         if risk_assessment.residual_risk.category in {RiskCategory.HIGH, RiskCategory.CRITICAL}:
             _append(result, seen,
                 recommendation_id="risk_high_residual_review",

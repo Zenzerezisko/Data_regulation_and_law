@@ -38,6 +38,7 @@ class AssessmentService:
             context=risk_context,
             transfer_assessment=transfer_result,
             safeguard_facts=safeguard_facts,
+            transfer_context=transfer_context,
         )
         recommendation_result = generate_recommendations(
             legal_findings=legal_result,
