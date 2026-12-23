@@ -13,6 +13,7 @@ from app.schemas.assessment_result import (
     AssessmentListResponse, AssessmentResponse, AssessmentSummary,
 )
 from typing import TYPE_CHECKING
+from app.services.review_signal import review_signal, route_countries
 if TYPE_CHECKING:
     from app.api.assessments import AssessmentSubmission
 
@@ -85,9 +86,18 @@ def list_assessments(session: Session, skip: int, limit: int) -> AssessmentListR
             updated_at=r.updated_at, status=r.status,
             transfer_status=r.transfer_analysis_json["status"],
             risk_categories=r.risk_scores_json["risk_categories"],
+            **_route_and_signal(r),
         ) for r in records],
         total=total, skip=skip, limit=limit,
     )
+
+
+def _route_and_signal(record: AssessmentRecord) -> dict:
+    exporter, destination = route_countries(record.questionnaire_json, record.transfer_analysis_json)
+    signal = review_signal(
+        record.transfer_analysis_json["status"], record.risk_scores_json["risk_categories"], record.recommendations_json
+    )
+    return {"exporter_country": exporter, "destination_country": destination, "review_signal": signal}
 
 
 def _response_from_record(record: AssessmentRecord) -> AssessmentResponse:

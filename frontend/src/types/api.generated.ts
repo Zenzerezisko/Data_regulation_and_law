@@ -226,6 +226,7 @@ export interface components {
              * @default Assessment analysis completed. No GDPR compliance or transfer-validity determination has been made.
              */
             message: string;
+            readonly review_signal: components["schemas"]["ReviewSignal"];
         };
         /**
          * AssessmentSubmission
@@ -333,6 +334,11 @@ export interface components {
             risk_categories: {
                 [key: string]: components["schemas"]["RiskCategory"];
             };
+            /** Exporter Country */
+            exporter_country?: string | null;
+            /** Destination Country */
+            destination_country?: string | null;
+            review_signal: components["schemas"]["ReviewSignal"];
         };
         /** CandidateMechanism */
         CandidateMechanism: {
@@ -546,6 +552,11 @@ export interface components {
          * @enum {string}
          */
         RetentionProfile: "unknown" | "justified" | "defined_but_long" | "indefinite_or_unbounded";
+        /**
+         * ReviewSignal
+         * @enum {string}
+         */
+        ReviewSignal: "serious_issue" | "unclear" | "transfer_indicated" | "no_transfer_indicated";
         /**
          * RiskCategory
          * @enum {string}
