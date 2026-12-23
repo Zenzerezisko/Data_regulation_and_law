@@ -476,6 +476,8 @@ export interface components {
             article_35_dpia_required: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
             article_35_dpia_completed: components["schemas"]["KnowledgeStatus"];
+            /** @default unknown */
+            article_48_third_country_disclosure_demand: components["schemas"]["KnowledgeStatus"];
         };
         /**
          * LegalFinding

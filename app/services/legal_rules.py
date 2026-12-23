@@ -53,6 +53,9 @@ class LegalFacts(BaseModel):
     article_32_appropriate_measures_in_place: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     article_35_dpia_required: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     article_35_dpia_completed: KnowledgeStatus = KnowledgeStatus.UNKNOWN
+    # Has a third-country court or administrative authority required the
+    # vendor (or exporter) to transfer or disclose this data?
+    article_48_third_country_disclosure_demand: KnowledgeStatus = KnowledgeStatus.UNKNOWN
 
 
 class LegalFinding(BaseModel):
@@ -337,8 +340,18 @@ def _evaluate_rule(
                     status = FindingStatus.NO_ISSUE_IDENTIFIED
                     reasoning = "BCRs are not identified as the reported route for this transfer. This does not assess any alternative route."
             elif rule_id == "article_48":
-                missing.append("Whether a third-country court or administrative decision has required disclosure and whether an applicable international agreement exists.")
-                reasoning = "No questionnaire facts address third-country public-authority disclosure demands, so Article 48 cannot be screened."
+                demand = facts.article_48_third_country_disclosure_demand
+                if demand is KnowledgeStatus.YES:
+                    status = FindingStatus.POTENTIAL_RISK
+                    triggers.append("A third-country court or authority demand to disclose this data is reported.")
+                    reasoning = "A third-country court or administrative decision requiring disclosure is reported. Under Article 48 such a decision is not by itself a basis for transfer; it can be recognised only on the basis of an international agreement, without prejudice to other Chapter V grounds."
+                    missing.append("The demand itself, the authority and legal basis cited, any applicable international agreement (e.g. a mutual legal assistance treaty), and how the vendor responded.")
+                elif demand is KnowledgeStatus.NO:
+                    status = FindingStatus.NO_ISSUE_IDENTIFIED
+                    reasoning = "No third-country disclosure demand is reported for this data."
+                else:
+                    reasoning = "It is not known whether a third-country court or authority has demanded disclosure of this data, so Article 48 cannot be screened. Ask the vendor."
+                    missing.append("Whether a third-country court or administrative decision has required disclosure and whether an applicable international agreement exists.")
             elif rule_id == "article_49":
                 if mechanism is TransferMechanism.DEROGATION:
                     status = FindingStatus.POTENTIAL_RISK

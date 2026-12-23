@@ -69,7 +69,7 @@ def _priority(finding: LegalFinding) -> RecommendationPriority:
     if finding.status is FindingStatus.CONFIRMED_ISSUE:
         return RecommendationPriority.CRITICAL if finding.rule_id in {"article_9", "article_44", "article_46"} else RecommendationPriority.HIGH
     if finding.status is FindingStatus.POTENTIAL_RISK:
-        return RecommendationPriority.HIGH if finding.rule_id in {"article_28", "article_32", "article_35", "article_44", "article_46", "article_49"} else RecommendationPriority.MEDIUM
+        return RecommendationPriority.HIGH if finding.rule_id in {"article_28", "article_32", "article_35", "article_44", "article_46", "article_48", "article_49"} else RecommendationPriority.MEDIUM
     return RecommendationPriority.MEDIUM if finding.rule_id in {"article_9", "article_28", "article_35", "article_44", "article_45", "article_46"} else RecommendationPriority.LOW
 
 
@@ -188,6 +188,10 @@ def generate_recommendations(
     for rule_id, (action, reason, remediation) in mappings.items():
         finding = _finding(legal_findings, rule_id)
         if finding is None or finding.status is FindingStatus.NO_ISSUE_IDENTIFIED:
+            continue
+        if rule_id == "article_48" and finding.status is FindingStatus.UNKNOWN:
+            # Only an actually reported demand needs action; otherwise this
+            # recommendation appeared on every assessment as noise.
             continue
         if rule_id == "article_45" and transfer_assessment is not None and transfer_assessment.status is TransferStatus.TRANSFER_INDICATED:
             # The transfer-specific adequacy action below has better scope evidence.

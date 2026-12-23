@@ -263,3 +263,41 @@ def test_saved_assessments_are_shown_sorted_without_changing_stored_data(client)
     shown = client.get(f"/api/assessments/{created['assessment_id']}").json()["recommendations"]
     ranks = [PRIORITY_ORDER.index(r["priority"]) for r in shown]
     assert ranks == sorted(ranks)
+
+
+# --- Review item 9: Article 48 must not be recommended on every assessment ---
+
+def _article_48_run(answer: str):
+    from app.services.assessment_service import AssessmentService
+    from app.services.legal_rules import LegalFacts
+
+    data = assessment(transfer_mechanism="standard_contractual_clauses")
+    return AssessmentService().analyze(
+        data,
+        transfer_context=TransferContext(exporter_subject_to_gdpr="yes", personal_data_made_available="yes"),
+        legal_facts=LegalFacts(article_48_third_country_disclosure_demand=answer),
+    )
+
+
+def _article_48(result):
+    finding = next(f for f in result.legal_findings if f.rule_id == "article_48")
+    recs = [r for r in result.recommendations if r.recommendation_id == "legal_article_48"]
+    return finding, recs
+
+
+def test_article_48_unknown_is_an_open_question_not_a_recommendation() -> None:
+    finding, recs = _article_48(_article_48_run("unknown"))
+    assert finding.status.value == "unknown"
+    assert recs == []
+
+
+def test_article_48_reported_demand_gives_high_priority_recommendation() -> None:
+    finding, recs = _article_48(_article_48_run("yes"))
+    assert finding.status.value == "potential_risk"
+    assert recs and recs[0].priority is RecommendationPriority.HIGH
+
+
+def test_article_48_no_demand_is_no_issue() -> None:
+    finding, recs = _article_48(_article_48_run("no"))
+    assert finding.status.value == "no_issue_identified"
+    assert recs == []
