@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Activity, AlertTriangle, ArrowLeftRight, ChevronLeft, Compass, FilePlus2, FileText, Globe2, Menu, Search, Settings2, Shield } from 'lucide-react';
 import clsx from 'clsx';
 import { useAssessmentList } from '../../hooks/useAssessments';
+import { AmbientGlobe } from '../globe/AmbientGlobe';
 import { useCountryLookup } from '../../hooks/useCountries';
 
 const nav = [
@@ -22,6 +23,9 @@ export function isNavActive(to: string, pathname: string) {
   if (to === '/assessments') return pathname === to || (pathname.startsWith('/assessments/') && pathname !== '/assessments/new');
   return pathname === to || pathname.startsWith(`${to}/`);
 }
+
+/** Pages with their own globe skip the dimmed background one. */
+export const showAmbientGlobe = (pathname: string) => !['/', '/assessments/new', '/map'].includes(pathname);
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -43,10 +47,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const assessments = useAssessmentList(0, 100);
   const countries = useCountryLookup();
   const matches = (assessments.data?.items ?? []).filter((item) => `${item.vendor_name} ${countries.label(item.vendor_country)} ${item.title}`.toLowerCase().includes(search.toLowerCase())).slice(0, 6);
-  return <div className="app-shell"><CursorRing />
+  return <div className="app-shell">{showAmbientGlobe(pathname) && <AmbientGlobe />}
     {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className={clsx('sidebar', collapsed && 'sidebar-collapsed', mobileOpen && 'sidebar-mobile-open')} aria-label="Main navigation">
-      <div className="brand"><div className="brand-mark"><Globe2 size={20} /></div>{!collapsed && <div><strong>Northstar</strong><small>DATA INTELLIGENCE</small></div>}<button className="icon-button collapse-button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(!collapsed)}><ChevronLeft size={16} /></button></div>
+      <div className="brand"><div className="brand-mark"><Globe2 size={20} /></div>{!collapsed && <div><strong>Northstar</strong><small>Transfer review</small></div>}<button className="icon-button collapse-button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(!collapsed)}><ChevronLeft size={16} /></button></div>
       <nav className="main-nav" aria-label="Pages">{nav.map(({ label, to, icon: Icon }) => { const active = isNavActive(to, pathname); return <Link key={to} to={to} title={collapsed ? label : undefined} aria-current={active ? 'page' : undefined} onClick={() => setMobileOpen(false)} className={clsx('nav-item', active && 'nav-active')}><Icon size={18} /><span>{label}</span></Link>; })}</nav>
       {!collapsed && <div className="sidebar-bottom"><div className={`system-status ${assessments.isError ? 'system-error' : ''}`}><span className={assessments.isSuccess ? 'live-dot' : 'connection-dot'} /><div><strong>{assessments.isLoading ? 'Connecting…' : assessments.isSuccess ? 'API connected' : 'API unavailable'}</strong><small>Assessment service reachability</small></div></div></div>}
     </aside>
@@ -57,17 +61,4 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="global-disclaimer"><Shield size={13} /><span>Indicative analysis to support professional review; not legal advice.</span><span className="footer-right"><Activity size={13} /> Decision support · Not a certification</span></footer>
     </main>
   </div>;
-}
-
-function CursorRing() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let frame = 0; let x = -100; let y = -100; let tx = x; let ty = y;
-    const move = (event: PointerEvent) => { tx = event.clientX; ty = event.clientY; const target = document.elementFromPoint(tx, ty)?.closest<HTMLElement>('[data-cursor]'); if (ref.current) ref.current.dataset.state = target?.dataset.cursor ?? 'action'; };
-    const animate = () => { x += (tx - x) * 0.18; y += (ty - y) * 0.18; if (ref.current) ref.current.style.transform = `translate3d(${x}px,${y}px,0)`; frame = requestAnimationFrame(animate); };
-    window.addEventListener('pointermove', move, { passive: true }); frame = requestAnimationFrame(animate);
-    return () => { window.removeEventListener('pointermove', move); cancelAnimationFrame(frame); };
-  }, []);
-  return <div className="cursor-ring" ref={ref} aria-hidden="true" />;
 }

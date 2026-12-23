@@ -9,6 +9,7 @@ import { useCountryLookup } from '../hooks/useCountries';
 import type { AssessmentSubmission } from '../types/models';
 import { PageHeading } from '../components/ui/Status';
 import { CountryPicker } from '../components/form/CountryPicker';
+import { RoutePreview } from '../components/globe/RoutePreview';
 import { requiredAssessmentFields } from '../utils/assessmentSchema';
 import { STEPS, emptyValues, fieldsOf, getPath, setPath, type Field } from './assessmentQuestions';
 
@@ -82,8 +83,8 @@ export default function NewAssessmentPage() {
   const current = STEPS[step];
   return <>
     <PageHeading eyebrow="New assessment" title="Assess a data relationship" description="Describe the arrangement as you understand it. “Don’t know” is a valid answer: the result will show which facts are still needed." />
-    <div className="wizard-layout"><aside className="wizard-steps" aria-label="Steps">{STEPS.map(({ title }, index) => <button key={title} className={`wizard-step ${index === step ? 'wizard-current' : index < step ? 'wizard-done' : ''}`} aria-current={index === step ? 'step' : undefined} onClick={() => index < step && setStep(index)} disabled={index > step}><span className="step-number">{index < step ? <Check size={14} /> : index + 1}</span><span>{title}</span></button>)}<div className="draft-note"><Save size={15} /><span>Save draft keeps your answers in this browser only.</span></div></aside>
-      <section className="panel wizard-panel"><div className="wizard-header"><div><span className="section-kicker">Step {step + 1} of {STEPS.length}</span><h2>{current.title}</h2>{current.intro && <p className="step-intro">{current.intro}</p>}</div><div className="progress-track" aria-hidden="true"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div></div>
+    <div className="wizard-layout"><aside className="wizard-steps" aria-label="Steps">{STEPS.map(({ title }, index) => <button key={title} className={`wizard-step ${index === step ? 'wizard-current' : index < step ? 'wizard-done' : ''}`} aria-current={index === step ? 'step' : undefined} onClick={() => index < step && setStep(index)} disabled={index > step}><span className="step-number">{index < step ? <Check size={14} /> : index + 1}</span><span>{title}</span></button>)}<RoutePreview control={control} /><div className="draft-note"><Save size={15} /><span>Save draft keeps your answers in this browser only.</span></div></aside>
+      <section className="panel wizard-panel"><div className="wizard-header"><div><p className="section-kicker">Step {step + 1} of {STEPS.length}</p><h2>{current.title}</h2>{current.intro && <p className="step-intro">{current.intro}</p>}</div><div className="progress-track" aria-hidden="true"><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div></div>
         {current.fields.length > 0 && <div className="form-grid">{current.fields.map(renderField)}</div>}
         {step === STEPS.length - 1 && <ReviewAnswers values={getValues()} countryLabel={countries.label} />}
         {message && <p className={message.startsWith('Draft') ? 'inline-success' : 'inline-error'} role="status">{message}</p>}

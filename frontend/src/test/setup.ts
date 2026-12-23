@@ -19,3 +19,7 @@ if (!('ResizeObserver' in window)) {
   class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
 }
+
+// jsdom has no canvas. Returning null (as an unsupported browser would) keeps
+// the globe's drawing code out of unit tests without jsdom's console noise.
+HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
