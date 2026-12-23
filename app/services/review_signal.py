@@ -17,7 +17,7 @@ depends on facts or law still to be confirmed, not that a problem was found.
 """
 
 from enum import Enum
-from typing import Any, Iterable, Mapping, Optional, Tuple
+from typing import Any, Iterable, List, Mapping, Optional, Tuple
 
 SERIOUS_RISK = {"high", "critical"}
 
@@ -38,19 +38,46 @@ def _priority(recommendation: Any) -> Any:
     return _value(raw)
 
 
+def _serious_reasons(risk_categories: Mapping[str, Any], recommendations: Iterable[Any]) -> List[str]:
+    residual = _value(risk_categories.get("residual"))
+    critical = sum(1 for r in recommendations if _priority(r) == "critical")
+    reasons = [f"Residual risk is {residual}."] if residual in SERIOUS_RISK else []
+    if critical:
+        reasons.append(f"{critical} critical action{' is' if critical == 1 else 's are'} open.")
+    return reasons
+
+
+def _unclear_reasons(transfer_status: Any, risk_categories: Mapping[str, Any]) -> List[str]:
+    legal = _value(risk_categories.get("legal_uncertainty"))
+    reasons = []
+    if _value(transfer_status) == "indeterminate":
+        reasons.append("The answers given are not enough to decide whether Chapter V applies.")
+    if _value(risk_categories.get("residual")) == "insufficient_information":
+        reasons.append("Too many key facts are unknown to put residual risk in a category.")
+    if legal in SERIOUS_RISK:
+        reasons.append(f"Legal uncertainty is {legal}.")
+    return reasons
+
+
 def review_signal(transfer_status: Any, risk_categories: Mapping[str, Any], recommendations: Iterable[Any]) -> ReviewSignal:
     """Group stored results into one signal. Accepts enums or plain JSON values."""
 
-    status = _value(transfer_status)
-    residual = _value(risk_categories.get("residual"))
-    legal = _value(risk_categories.get("legal_uncertainty"))
-    if residual in SERIOUS_RISK or any(_priority(r) == "critical" for r in recommendations):
+    recommendations = list(recommendations)
+    if _serious_reasons(risk_categories, recommendations):
         return ReviewSignal.SERIOUS_ISSUE
-    if status == "indeterminate" or residual == "insufficient_information" or legal in SERIOUS_RISK:
+    if _unclear_reasons(transfer_status, risk_categories):
         return ReviewSignal.UNCLEAR
-    if status == "transfer_indicated":
+    if _value(transfer_status) == "transfer_indicated":
         return ReviewSignal.TRANSFER_INDICATED
     return ReviewSignal.NO_TRANSFER_INDICATED
+
+
+def review_reasons(transfer_status: Any, risk_categories: Mapping[str, Any], recommendations: Iterable[Any]) -> List[str]:
+    """Which rule produced the signal, in plain words. Empty for the two
+    transfer-status signals, which need no extra explanation."""
+
+    recommendations = list(recommendations)
+    return _serious_reasons(risk_categories, recommendations) or _unclear_reasons(transfer_status, risk_categories)
 
 
 def route_countries(questionnaire: Mapping[str, Any], transfer_analysis: Mapping[str, Any]) -> Tuple[Optional[str], Optional[str]]:

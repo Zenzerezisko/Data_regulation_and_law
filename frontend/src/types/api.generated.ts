@@ -227,6 +227,8 @@ export interface components {
              */
             message: string;
             readonly review_signal: components["schemas"]["ReviewSignal"];
+            /** Review Reasons */
+            readonly review_reasons: string[];
         };
         /**
          * AssessmentSubmission

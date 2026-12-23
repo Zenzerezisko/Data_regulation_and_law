@@ -1220,7 +1220,7 @@
   "legal_rules": "2026-12-17",
   "risk_factors": "2026-12-23"
  },
- "assessment_id": "fbd68d81-7ac9-48fd-9be7-8811cf0a77c4",
+ "assessment_id": "eb8537a4-7837-40e6-859d-9a5a3e5077cb",
  "questionnaire": {
   "title": "Customer support outsourcing",
   "organisation_name": "Example GmbH",
@@ -1297,9 +1297,12 @@
    "government_access_assessment_complete": "unknown"
   }
  },
- "created_at": "2026-12-23T16:45:23.848474Z",
- "updated_at": "2026-12-23T16:45:23.848474Z",
+ "created_at": "2026-12-23T17:01:39.551311Z",
+ "updated_at": "2026-12-23T17:01:39.551311Z",
  "status": "completed",
  "message": "Assessment analysis completed. No GDPR compliance or transfer-validity determination has been made.",
- "review_signal": "serious_issue"
+ "review_signal": "serious_issue",
+ "review_reasons": [
+  "1 critical action is open."
+ ]
 }

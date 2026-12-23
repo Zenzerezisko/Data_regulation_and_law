@@ -67,3 +67,26 @@ def test_full_result_carries_the_same_signal(client) -> None:
     assert opened["review_signal"] == created["review_signal"] == review_signal(
         created["transfer_status"], created["risk_categories"], created["recommendations"]
     ).value
+
+
+def test_reasons_say_which_rule_applied_and_only_for_the_winning_signal() -> None:
+    from app.services.review_signal import review_reasons
+
+    # A critical action with low risk: say that, not "risk is high".
+    assert review_reasons("transfer_indicated", LOW, recs("critical", "critical", "high")) == ["2 critical actions are open."]
+    assert review_reasons("indeterminate", {**LOW, "residual": "critical"}, recs("critical")) == [
+        "Residual risk is critical.", "1 critical action is open."
+    ]
+    assert review_reasons("indeterminate", {**LOW, "legal_uncertainty": "high", "residual": "insufficient_information"}, []) == [
+        "The answers given are not enough to decide whether Chapter V applies.",
+        "Too many key facts are unknown to put residual risk in a category.",
+        "Legal uncertainty is high.",
+    ]
+    assert review_reasons("transfer_indicated", LOW, []) == []
+
+
+def test_full_result_carries_the_reasons(client) -> None:
+    created = client.post("/api/assessments", json=valid_assessment(destination_country="IN", transfer_mechanism="adequacy_decision",
+                                                                     vendor_questionnaire={**valid_assessment()["vendor_questionnaire"], "country_of_establishment": "India"})).json()
+    assert created["review_signal"] == "serious_issue"
+    assert any("critical action" in reason for reason in created["review_reasons"])
