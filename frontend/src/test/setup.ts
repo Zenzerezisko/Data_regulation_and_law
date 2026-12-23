@@ -13,3 +13,9 @@ if (!window.matchMedia) {
     addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
   }) as MediaQueryList;
 }
+
+// jsdom has no ResizeObserver; the chart library measures its container with it.
+if (!('ResizeObserver' in window)) {
+  class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
+  (window as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
+}

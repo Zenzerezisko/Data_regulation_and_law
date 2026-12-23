@@ -12,4 +12,4 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow: 
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 
-export function SectionTitle({ kicker, title, trailing }: { kicker?: string; title: string; trailing?: React.ReactNode }) { return <div className="section-title"> <div>{kicker && <span className="section-kicker">{kicker}</span>}<h2>{title}</h2></div>{trailing}</div>; }
+export function SectionTitle({ kicker, title, trailing, titleId }: { kicker?: string; title: string; trailing?: React.ReactNode; titleId?: string }) { return <div className="section-title"> <div>{kicker && <span className="section-kicker">{kicker}</span>}<h2 id={titleId}>{title}</h2></div>{trailing}</div>; }

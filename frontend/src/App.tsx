@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { Loading } from './components/ui/States';
+import { PageErrorBoundary } from './components/ui/ErrorBoundary';
 
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const NewAssessmentPage = lazy(() => import('./pages/NewAssessmentPage'));
@@ -14,7 +15,8 @@ const LegalPage = lazy(() => import('./pages/LegalPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 export default function App() {
-  return <AppShell><Suspense fallback={<Loading label="Loading workspace" />}><Routes>
+  const { pathname } = useLocation();
+  return <AppShell><PageErrorBoundary resetKey={pathname}><Suspense fallback={<Loading label="Loading page" />}><Routes>
     <Route path="/" element={<OverviewPage />} />
     <Route path="/assessments/new" element={<NewAssessmentPage />} />
     <Route path="/assessments" element={<AssessmentsPage />} />
@@ -26,5 +28,5 @@ export default function App() {
     <Route path="/legal" element={<LegalPage />} />
     <Route path="/settings" element={<SettingsPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></Suspense></AppShell>;
+  </Routes></Suspense></PageErrorBoundary></AppShell>;
 }
