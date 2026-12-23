@@ -18,4 +18,24 @@ describe('country picker (Phase 2 bug 2)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save draft/ }));
     expect(JSON.parse(localStorage.getItem('northstar-assessment-draft') ?? '{}').exporter_country).toBe('DE');
   });
+
+  it('saves an exactly typed country at once, so nothing shifts when the field loses focus', async () => {
+    // Bug: the EU/EEA note only appeared on blur, pushing Continue down mid-click.
+    renderAt('/assessments/new', <NewAssessmentPage />);
+    const picker = await screen.findByRole('combobox', { name: 'Data exporter country *' });
+    fireEvent.focus(picker);
+    fireEvent.change(picker, { target: { value: 'Germany' } });
+    expect(screen.getByText('EU/EEA', { selector: '.country-facts .country-tag' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Save draft/ }));
+    expect(JSON.parse(localStorage.getItem('northstar-assessment-draft') ?? '{}').exporter_country).toBe('DE');
+  });
+
+  it('clears the stored country when the text no longer matches one', async () => {
+    renderAt('/assessments/new', <NewAssessmentPage />);
+    const picker = await screen.findByRole('combobox', { name: 'Data exporter country *' });
+    fireEvent.change(picker, { target: { value: 'Germany' } });
+    fireEvent.change(picker, { target: { value: 'Germ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save draft/ }));
+    expect(JSON.parse(localStorage.getItem('northstar-assessment-draft') ?? '{}').exporter_country).toBe('');
+  });
 });

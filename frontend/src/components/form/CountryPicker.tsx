@@ -32,12 +32,18 @@ export function CountryPicker({ label, name, control, hint, required }: Props) {
     else if (event.key === 'Enter' && open && options[active]) { event.preventDefault(); choose(options[active]); }
     else if (event.key === 'Escape') setOpen(false);
   };
+  // An exact name, alias or code counts as soon as it is typed, and text that
+  // no longer matches clears the stored code. Saving on each keystroke (not on
+  // blur) keeps the layout still when the user clicks Continue.
+  const onType = (value: string) => {
+    setText(value); setOpen(true); setActive(0);
+    const exact = lookup.find(value);
+    field.onChange(exact ? exact.code : '');
+  };
   const onBlur = () => {
-    // Typing an exact name or code without clicking still counts.
     window.setTimeout(() => setOpen(false), 120);
     const exact = lookup.find(text);
-    if (exact) choose(exact);
-    else if (!text.trim()) field.onChange('');
+    if (exact) setText(exact.name);
     field.onBlur();
   };
   const error = fieldState.error?.message;
@@ -47,14 +53,14 @@ export function CountryPicker({ label, name, control, hint, required }: Props) {
     <input id={id} role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-required={required || undefined}
       aria-activedescendant={open && options[active] ? `${id}-${options[active].code}` : undefined} aria-invalid={Boolean(error)}
       autoComplete="off" placeholder={countries.isLoading ? 'Loading countries…' : 'Type a country name or code'}
-      value={text} onChange={(event) => { setText(event.target.value); setOpen(true); setActive(0); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} onBlur={onBlur} />
+      value={text} onChange={(event) => onType(event.target.value)} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} onBlur={onBlur} />
     {open && <ul className="country-options" id={listId} role="listbox" aria-label={`${label} options`}>
       {options.length ? options.map((country, index) => <li key={country.code} id={`${id}-${country.code}`} role="option" aria-selected={index === active}
         className={index === active ? 'country-option-active' : undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(country)}>
         <span className="country-code">{country.code}</span><span>{country.name}</span>{country.eu_eea && <span className="country-tag">EU/EEA</span>}
       </li>) : <li className="country-none" role="option" aria-selected={false} aria-disabled>No matching country</li>}
     </ul>}
-    {selected && !open && <small className="country-facts">{selected.eu_eea ? <span className="country-tag">EU/EEA</span> : selected.adequacy_scope ? <>Adequacy decision on record: {selected.adequacy_scope.replaceAll('_', ' ')}</> : 'Outside the EU/EEA · no adequacy decision on record'}</small>}
+    {selected && <small className="country-facts">{selected.eu_eea ? <span className="country-tag">EU/EEA</span> : selected.adequacy_scope ? <>Adequacy decision on record: {selected.adequacy_scope.replaceAll('_', ' ')}</> : 'Outside the EU/EEA · no adequacy decision on record'}</small>}
     {hint && <small>{hint}</small>}
     {error && <em>{error}</em>}
   </div>;
