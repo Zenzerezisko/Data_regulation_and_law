@@ -1,0 +1,2178 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cross-Border Data Transfer Assessment",
+    "description": "Regulatory decision-support assessment for EU/EEA vendor processing. Results are not legal advice or an automated compliance certification.",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/assessments": {
+      "post": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Run a complete vendor and transfer assessment",
+        "description": "Validate questionnaire input, run the analysis pipeline, and store result.",
+        "operationId": "create_assessment_api_assessments_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "List previous assessments",
+        "description": "List persisted assessments, newest first.",
+        "operationId": "get_assessments_api_assessments_get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}": {
+      "get": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Retrieve a completed assessment",
+        "description": "Retrieve a persisted assessment by its identifier.",
+        "operationId": "get_assessment_api_assessments__assessment_id__get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/countries": {
+      "get": {
+        "tags": [
+          "countries"
+        ],
+        "summary": "List accepted countries (ISO 3166-1)",
+        "operationId": "list_countries_api_countries_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdequacyStatus": {
+        "type": "string",
+        "enum": [
+          "countrywide_decision_identified",
+          "conditional_scope_requires_verification",
+          "conditional_scope_reported_covered",
+          "conditional_scope_reported_not_covered",
+          "no_decision_identified_in_knowledge_base",
+          "destination_unknown"
+        ],
+        "title": "AdequacyStatus"
+      },
+      "ApiLegalReference": {
+        "properties": {
+          "provision": {
+            "type": "string",
+            "title": "Provision"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "relevance": {
+            "type": "string",
+            "title": "Relevance"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provision",
+          "source_url",
+          "relevance"
+        ],
+        "title": "ApiLegalReference"
+      },
+      "AssessmentListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "skip": {
+            "type": "integer",
+            "title": "Skip"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "skip",
+          "limit"
+        ],
+        "title": "AssessmentListResponse"
+      },
+      "AssessmentQuestionnaireSnapshot": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "organisation_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Organisation Name"
+          },
+          "organisation_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organisation Country"
+          },
+          "organisation_role": {
+            "$ref": "#/components/schemas/GDPRRole",
+            "default": "unknown"
+          },
+          "exporter_country": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Exporter Country"
+          },
+          "destination_country": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Destination Country"
+          },
+          "vendor_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Vendor Name"
+          },
+          "vendor_role": {
+            "$ref": "#/components/schemas/GDPRRole",
+            "default": "unknown"
+          },
+          "processing_purpose": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Processing Purpose"
+          },
+          "vendor_questionnaire": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VendorQuestionnaire"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage_locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Storage Locations"
+          },
+          "remote_access_locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Remote Access Locations"
+          },
+          "transfer_frequency": {
+            "$ref": "#/components/schemas/TransferFrequency",
+            "default": "unknown"
+          },
+          "transfer_mechanism": {
+            "$ref": "#/components/schemas/TransferMechanism",
+            "default": "unknown"
+          },
+          "adequacy_framework_coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transfer_impact_assessment_status": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          },
+          "data_subject_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Data Subject Categories"
+          },
+          "personal_data_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Personal Data Categories"
+          },
+          "special_category_data": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "lawful_basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LawfulBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retention_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Period"
+          },
+          "model_training": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "other_secondary_purposes": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "encryption_in_transit": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "encryption_at_rest": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "encryption_key_ownership": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encryption Key Ownership"
+          },
+          "vendor_can_access_plaintext": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "pseudonymisation": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "access_controls": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Controls"
+          },
+          "security_certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Security Certifications"
+          },
+          "data_deletion_capabilities": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Deletion Capabilities"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceQuestionnaire"
+          },
+          "transfer_mechanism_details": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Mechanism Details"
+          },
+          "subprocessors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Subprocessors"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "transfer_context": {
+            "$ref": "#/components/schemas/TransferContext"
+          },
+          "legal_facts": {
+            "$ref": "#/components/schemas/LegalFacts"
+          },
+          "safeguard_facts": {
+            "$ref": "#/components/schemas/SafeguardFacts"
+          },
+          "risk_context": {
+            "$ref": "#/components/schemas/RiskContext"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "organisation_name",
+          "exporter_country",
+          "destination_country",
+          "vendor_name",
+          "processing_purpose"
+        ],
+        "title": "AssessmentQuestionnaireSnapshot",
+        "description": "Complete submitted questionnaire, including analyzer context inputs."
+      },
+      "AssessmentResponse": {
+        "properties": {
+          "vendor_details": {
+            "$ref": "#/components/schemas/VendorDetails"
+          },
+          "transfer_status": {
+            "$ref": "#/components/schemas/TransferStatus"
+          },
+          "transfer_analysis": {
+            "$ref": "#/components/schemas/TransferAssessmentResult"
+          },
+          "legal_findings": {
+            "items": {
+              "$ref": "#/components/schemas/LegalFinding"
+            },
+            "type": "array",
+            "title": "Legal Findings"
+          },
+          "risk_categories": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RiskCategory"
+            },
+            "type": "object",
+            "title": "Risk Categories"
+          },
+          "inherent_risk": {
+            "$ref": "#/components/schemas/RiskScore"
+          },
+          "residual_risk": {
+            "$ref": "#/components/schemas/RiskScore"
+          },
+          "legal_uncertainty": {
+            "$ref": "#/components/schemas/RiskScore"
+          },
+          "assessment_uncertainty": {
+            "$ref": "#/components/schemas/RiskScore"
+          },
+          "safeguards": {
+            "$ref": "#/components/schemas/SafeguardsAssessment"
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Evidence"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "legal_references": {
+            "items": {
+              "$ref": "#/components/schemas/ApiLegalReference"
+            },
+            "type": "array",
+            "title": "Legal References"
+          },
+          "human_review_indicators": {
+            "items": {
+              "$ref": "#/components/schemas/HumanReviewIndicator"
+            },
+            "type": "array",
+            "title": "Human Review Indicators"
+          },
+          "knowledge_base_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Knowledge Base Versions"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assessment Id"
+          },
+          "questionnaire": {
+            "$ref": "#/components/schemas/AssessmentQuestionnaireSnapshot"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "completed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Assessment analysis completed. No GDPR compliance or transfer-validity determination has been made."
+          },
+          "review_signal": {
+            "$ref": "#/components/schemas/ReviewSignal",
+            "readOnly": true
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Review Reasons",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "vendor_details",
+          "transfer_status",
+          "transfer_analysis",
+          "legal_findings",
+          "risk_categories",
+          "inherent_risk",
+          "residual_risk",
+          "legal_uncertainty",
+          "assessment_uncertainty",
+          "safeguards",
+          "missing_evidence",
+          "recommendations",
+          "legal_references",
+          "human_review_indicators",
+          "knowledge_base_versions",
+          "assessment_id",
+          "questionnaire",
+          "created_at",
+          "updated_at",
+          "review_signal",
+          "review_reasons"
+        ],
+        "title": "AssessmentResponse"
+      },
+      "AssessmentSubmission": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "organisation_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Organisation Name"
+          },
+          "organisation_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organisation Country"
+          },
+          "organisation_role": {
+            "$ref": "#/components/schemas/GDPRRole",
+            "default": "unknown"
+          },
+          "exporter_country": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Exporter Country"
+          },
+          "destination_country": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Destination Country"
+          },
+          "vendor_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Vendor Name"
+          },
+          "vendor_role": {
+            "$ref": "#/components/schemas/GDPRRole",
+            "default": "unknown"
+          },
+          "processing_purpose": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Processing Purpose"
+          },
+          "vendor_questionnaire": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VendorQuestionnaire"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage_locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Storage Locations"
+          },
+          "remote_access_locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Remote Access Locations"
+          },
+          "transfer_frequency": {
+            "$ref": "#/components/schemas/TransferFrequency",
+            "default": "unknown"
+          },
+          "transfer_mechanism": {
+            "$ref": "#/components/schemas/TransferMechanism",
+            "default": "unknown"
+          },
+          "adequacy_framework_coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transfer_impact_assessment_status": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          },
+          "data_subject_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Data Subject Categories"
+          },
+          "personal_data_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Personal Data Categories"
+          },
+          "special_category_data": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "lawful_basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LawfulBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retention_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Period"
+          },
+          "model_training": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "other_secondary_purposes": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "encryption_in_transit": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "encryption_at_rest": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "encryption_key_ownership": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encryption Key Ownership"
+          },
+          "vendor_can_access_plaintext": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "pseudonymisation": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "access_controls": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Controls"
+          },
+          "security_certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Security Certifications"
+          },
+          "data_deletion_capabilities": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Deletion Capabilities"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceQuestionnaire"
+          },
+          "transfer_mechanism_details": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Mechanism Details"
+          },
+          "subprocessors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Subprocessors"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "transfer_context": {
+            "$ref": "#/components/schemas/TransferContext"
+          },
+          "legal_facts": {
+            "$ref": "#/components/schemas/LegalFacts"
+          },
+          "safeguard_facts": {
+            "$ref": "#/components/schemas/SafeguardFacts"
+          },
+          "risk_context": {
+            "$ref": "#/components/schemas/RiskContext"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "organisation_name",
+          "exporter_country",
+          "destination_country",
+          "vendor_name",
+          "processing_purpose"
+        ],
+        "title": "AssessmentSubmission",
+        "description": "Questionnaire plus optional explicit facts needed by the analyzers."
+      },
+      "AssessmentSummary": {
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assessment Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "vendor_name": {
+            "type": "string",
+            "title": "Vendor Name"
+          },
+          "vendor_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Country"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "transfer_status": {
+            "$ref": "#/components/schemas/TransferStatus"
+          },
+          "risk_categories": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RiskCategory"
+            },
+            "type": "object",
+            "title": "Risk Categories"
+          },
+          "exporter_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exporter Country"
+          },
+          "destination_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Country"
+          },
+          "review_signal": {
+            "$ref": "#/components/schemas/ReviewSignal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assessment_id",
+          "title",
+          "vendor_name",
+          "vendor_country",
+          "created_at",
+          "updated_at",
+          "status",
+          "transfer_status",
+          "risk_categories",
+          "review_signal"
+        ],
+        "title": "AssessmentSummary"
+      },
+      "CandidateMechanism": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provision": {
+            "type": "string",
+            "title": "Provision"
+          },
+          "applicability_note": {
+            "type": "string",
+            "title": "Applicability Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "provision",
+          "applicability_note"
+        ],
+        "title": "CandidateMechanism"
+      },
+      "ContributingFactor": {
+        "properties": {
+          "factor_id": {
+            "type": "string",
+            "title": "Factor Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor_id",
+          "label",
+          "points",
+          "explanation"
+        ],
+        "title": "ContributingFactor"
+      },
+      "CountryListResponse": {
+        "properties": {
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CountryOption"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "transfer_rules_version": {
+            "type": "string",
+            "title": "Transfer Rules Version"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "EU/EEA and adequacy values come from the versioned transfer-rules knowledge base. No listed adequacy decision only means none is recorded there; verify against current Commission records."
+          }
+        },
+        "type": "object",
+        "required": [
+          "countries",
+          "transfer_rules_version"
+        ],
+        "title": "CountryListResponse"
+      },
+      "CountryOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "alpha3": {
+            "type": "string",
+            "title": "Alpha3"
+          },
+          "numeric": {
+            "type": "string",
+            "title": "Numeric"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "eu_eea": {
+            "type": "boolean",
+            "title": "Eu Eea"
+          },
+          "adequacy_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adequacy Scope"
+          },
+          "adequacy_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adequacy Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "alpha3",
+          "numeric",
+          "name",
+          "aliases",
+          "eu_eea",
+          "adequacy_scope",
+          "adequacy_reference"
+        ],
+        "title": "CountryOption"
+      },
+      "DataSensitivity": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "low",
+          "moderate",
+          "sensitive",
+          "special_category",
+          "criminal_offence"
+        ],
+        "title": "DataSensitivity"
+      },
+      "DataVolume": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "low",
+          "medium",
+          "high",
+          "very_high"
+        ],
+        "title": "DataVolume"
+      },
+      "DocumentStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "not_available",
+          "requested",
+          "unknown"
+        ],
+        "title": "DocumentStatus"
+      },
+      "EvidenceQuestionnaire": {
+        "properties": {
+          "dpa": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          },
+          "scc_documentation": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          },
+          "vendor_privacy_policy": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          },
+          "subprocessor_list": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          },
+          "security_documentation": {
+            "$ref": "#/components/schemas/DocumentStatus",
+            "default": "unknown"
+          }
+        },
+        "type": "object",
+        "title": "EvidenceQuestionnaire",
+        "description": "Availability of supporting documents, not a judgment on their adequacy."
+      },
+      "FindingStatus": {
+        "type": "string",
+        "enum": [
+          "confirmed_issue",
+          "potential_risk",
+          "unknown",
+          "no_issue_identified"
+        ],
+        "title": "FindingStatus"
+      },
+      "GDPRRole": {
+        "type": "string",
+        "enum": [
+          "controller",
+          "processor",
+          "joint_controller",
+          "unknown"
+        ],
+        "title": "GDPRRole",
+        "description": "Role stated for a party in the described processing activity."
+      },
+      "GovernmentAccessRisk": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "GovernmentAccessRisk"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HumanReviewIndicator": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "issue": {
+            "type": "string",
+            "title": "Issue"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "issue",
+          "source"
+        ],
+        "title": "HumanReviewIndicator"
+      },
+      "KnowledgeStatus": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "title": "KnowledgeStatus",
+        "description": "Yes/no answer with an explicit unknown state."
+      },
+      "LawfulBasis": {
+        "type": "string",
+        "enum": [
+          "consent",
+          "contract",
+          "legal_obligation",
+          "vital_interests",
+          "public_task",
+          "legitimate_interests",
+          "unknown"
+        ],
+        "title": "LawfulBasis",
+        "description": "GDPR Article 6 lawful-basis choices, recorded as reported by the user."
+      },
+      "LegalFacts": {
+        "properties": {
+          "article_9_exception_applies": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "article_28_contract_or_legal_act_in_place": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "article_32_appropriate_measures_in_place": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "article_35_dpia_required": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "article_35_dpia_completed": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "article_48_third_country_disclosure_demand": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LegalFacts",
+        "description": "Optional explicit facts absent from the vendor questionnaire.\n\nThese are recorded assertions supplied by the assessment owner. The\nevaluator does not independently establish whether they are legally right."
+      },
+      "LegalFinding": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "provision": {
+            "type": "string",
+            "title": "Provision"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FindingStatus"
+          },
+          "triggering_facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Triggering Facts"
+          },
+          "reasoning": {
+            "type": "string",
+            "title": "Reasoning"
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Evidence"
+          },
+          "legal_reference": {
+            "type": "string",
+            "title": "Legal Reference"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "source_version": {
+            "type": "string",
+            "title": "Source Version"
+          },
+          "rule_version": {
+            "type": "string",
+            "title": "Rule Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "provision",
+          "title",
+          "status",
+          "triggering_facts",
+          "reasoning",
+          "missing_evidence",
+          "legal_reference",
+          "source_url",
+          "source_version",
+          "rule_version"
+        ],
+        "title": "LegalFinding",
+        "description": "One provision's evidence-aware rule result."
+      },
+      "OnwardTransfer": {
+        "properties": {
+          "recipient": {
+            "type": "string",
+            "title": "Recipient"
+          },
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locations"
+          },
+          "location_status": {
+            "type": "string",
+            "title": "Location Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient",
+          "location_status"
+        ],
+        "title": "OnwardTransfer"
+      },
+      "Recommendation": {
+        "properties": {
+          "recommendation_id": {
+            "type": "string",
+            "title": "Recommendation Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "triggering_issue": {
+            "type": "string",
+            "title": "Triggering Issue"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/RecommendationPriority"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "legal_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Reference"
+          },
+          "evidence_required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Required"
+          },
+          "suggested_remediation": {
+            "type": "string",
+            "title": "Suggested Remediation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recommendation_id",
+          "action",
+          "triggering_issue",
+          "priority",
+          "reason",
+          "evidence_required",
+          "suggested_remediation"
+        ],
+        "title": "Recommendation",
+        "description": "One actionable recommendation, linked to the finding that caused it."
+      },
+      "RecommendationPriority": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "RecommendationPriority"
+      },
+      "RetentionProfile": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "justified",
+          "defined_but_long",
+          "indefinite_or_unbounded"
+        ],
+        "title": "RetentionProfile"
+      },
+      "ReviewSignal": {
+        "type": "string",
+        "enum": [
+          "serious_issue",
+          "unclear",
+          "transfer_indicated",
+          "no_transfer_indicated"
+        ],
+        "title": "ReviewSignal"
+      },
+      "RiskCategory": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical",
+          "insufficient_information"
+        ],
+        "title": "RiskCategory"
+      },
+      "RiskContext": {
+        "properties": {
+          "data_sensitivity": {
+            "$ref": "#/components/schemas/DataSensitivity",
+            "default": "unknown"
+          },
+          "data_volume": {
+            "$ref": "#/components/schemas/DataVolume",
+            "default": "unknown"
+          },
+          "data_minimisation_opportunity": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "retention_profile": {
+            "$ref": "#/components/schemas/RetentionProfile",
+            "default": "unknown"
+          },
+          "government_access_risk": {
+            "$ref": "#/components/schemas/GovernmentAccessRisk",
+            "default": "unknown"
+          },
+          "government_access_assessment_complete": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RiskContext",
+        "description": "Optional assessment inputs absent from the core questionnaire.\n\nData volume, retention quality, minimisation opportunity, and government\naccess exposure are not inferred from country names or vague free text."
+      },
+      "RiskScore": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "category": {
+            "$ref": "#/components/schemas/RiskCategory"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/ContributingFactor"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "missing_key_facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Key Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "category",
+          "factors"
+        ],
+        "title": "RiskScore"
+      },
+      "SafeguardFacts": {
+        "properties": {
+          "exporter_controls_encryption_keys": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "processing_requires_plaintext": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "anonymisation_claimed": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "anonymisation_independently_validated": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "subprocessor_can_access_plaintext": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "third_country_government_access_assessed": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "supplementary_measures_reviewed": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "supplementary_measures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Supplementary Measures"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SafeguardFacts",
+        "description": "Optional facts not captured in the base questionnaire.\n\nThese values are reported assertions. Provide unknown or omit a fact rather\nthan treating absent evidence as a negative fact."
+      },
+      "SafeguardStatus": {
+        "type": "string",
+        "enum": [
+          "insufficient_information",
+          "elevated_residual_risk",
+          "review_required",
+          "controls_reported_requires_validation"
+        ],
+        "title": "SafeguardStatus"
+      },
+      "SafeguardsAssessment": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SafeguardStatus"
+          },
+          "risks_addressed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risks Addressed"
+          },
+          "residual_risks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Residual Risks"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "recommendations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "legal_references": {
+            "items": {
+              "$ref": "#/components/schemas/app__services__safeguards_analyzer__LegalReference"
+            },
+            "type": "array",
+            "title": "Legal References"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "risks_addressed",
+          "residual_risks",
+          "limitations",
+          "recommendations",
+          "legal_references"
+        ],
+        "title": "SafeguardsAssessment",
+        "description": "Summary of safeguards reported, residual risks, and follow-up actions."
+      },
+      "TransferAssessmentResult": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/TransferStatus"
+          },
+          "destination_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Country"
+          },
+          "destination_country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Country Code"
+          },
+          "mechanism_conflict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanism Conflict"
+          },
+          "transfer_mechanism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransferMechanism"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exporter_role": {
+            "$ref": "#/components/schemas/GDPRRole"
+          },
+          "importer_role": {
+            "$ref": "#/components/schemas/GDPRRole"
+          },
+          "recipient_subject_to_gdpr_article_3": {
+            "$ref": "#/components/schemas/KnowledgeStatus"
+          },
+          "adequacy_coverage": {
+            "$ref": "#/components/schemas/AdequacyStatus"
+          },
+          "adequacy_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adequacy Scope"
+          },
+          "possible_article_46_mechanisms": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateMechanism"
+            },
+            "type": "array",
+            "title": "Possible Article 46 Mechanisms"
+          },
+          "onward_transfers": {
+            "items": {
+              "$ref": "#/components/schemas/OnwardTransfer"
+            },
+            "type": "array",
+            "title": "Onward Transfers"
+          },
+          "relevant_legal_provisions": {
+            "items": {
+              "$ref": "#/components/schemas/app__services__transfer_analyzer__LegalReference"
+            },
+            "type": "array",
+            "title": "Relevant Legal Provisions"
+          },
+          "reasoning": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Information"
+          },
+          "human_review_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Human Review Issues"
+          },
+          "rules_version": {
+            "type": "string",
+            "title": "Rules Version"
+          },
+          "rules_last_verified": {
+            "type": "string",
+            "title": "Rules Last Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "destination_country",
+          "exporter_role",
+          "importer_role",
+          "recipient_subject_to_gdpr_article_3",
+          "adequacy_coverage",
+          "adequacy_scope",
+          "possible_article_46_mechanisms",
+          "onward_transfers",
+          "relevant_legal_provisions",
+          "reasoning",
+          "missing_information",
+          "human_review_issues",
+          "rules_version",
+          "rules_last_verified"
+        ],
+        "title": "TransferAssessmentResult"
+      },
+      "TransferContext": {
+        "properties": {
+          "exporter_subject_to_gdpr": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "personal_data_made_available": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "recipient_subject_to_gdpr_article_3": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TransferContext",
+        "description": "Facts needed to apply each EDPB transfer criterion to this arrangement.\n\nSupply the exporter GDPR status and whether it discloses/makes data\navailable. A vendor's country or Article 3 status alone is not enough."
+      },
+      "TransferFrequency": {
+        "type": "string",
+        "enum": [
+          "continuous",
+          "daily",
+          "weekly",
+          "monthly",
+          "occasional",
+          "one_off",
+          "unknown"
+        ],
+        "title": "TransferFrequency"
+      },
+      "TransferMechanism": {
+        "type": "string",
+        "enum": [
+          "adequacy_decision",
+          "standard_contractual_clauses",
+          "binding_corporate_rules",
+          "derogation",
+          "none_identified",
+          "unknown"
+        ],
+        "title": "TransferMechanism"
+      },
+      "TransferStatus": {
+        "type": "string",
+        "enum": [
+          "transfer_indicated",
+          "no_transfer_indicated",
+          "indeterminate"
+        ],
+        "title": "TransferStatus"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VendorDetails": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "legal_entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity"
+          },
+          "country_of_establishment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Of Establishment"
+          },
+          "gdpr_role": {
+            "$ref": "#/components/schemas/GDPRRole"
+          },
+          "service_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Description"
+          },
+          "uses_subprocessors": {
+            "$ref": "#/components/schemas/KnowledgeStatus"
+          },
+          "subprocessors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Subprocessors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "legal_entity",
+          "country_of_establishment",
+          "gdpr_role",
+          "service_description",
+          "uses_subprocessors",
+          "subprocessors"
+        ],
+        "title": "VendorDetails"
+      },
+      "VendorQuestionnaire": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "legal_entity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity"
+          },
+          "country_of_establishment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Of Establishment"
+          },
+          "gdpr_role": {
+            "$ref": "#/components/schemas/GDPRRole",
+            "default": "unknown"
+          },
+          "service_description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Description"
+          },
+          "uses_subprocessors": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "subprocessors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Subprocessors"
+          },
+          "dpa_available": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "scc_documentation_available": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "privacy_policy_available": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "subprocessor_list_available": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          },
+          "security_documentation_available": {
+            "$ref": "#/components/schemas/KnowledgeStatus",
+            "default": "unknown"
+          }
+        },
+        "type": "object",
+        "title": "VendorQuestionnaire",
+        "description": "Vendor identity, service, subprocessor, and evidence questionnaire.\n\nThis model records vendor-provided or organisation-provided answers. It\nmakes no determination about the vendor's legal role or compliance."
+      },
+      "app__services__safeguards_analyzer__LegalReference": {
+        "properties": {
+          "provision": {
+            "type": "string",
+            "title": "Provision"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "relevance": {
+            "type": "string",
+            "title": "Relevance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provision",
+          "source",
+          "source_url",
+          "relevance"
+        ],
+        "title": "LegalReference"
+      },
+      "app__services__transfer_analyzer__LegalReference": {
+        "properties": {
+          "provision": {
+            "type": "string",
+            "title": "Provision"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "relevance": {
+            "type": "string",
+            "title": "Relevance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provision",
+          "source_url",
+          "relevance"
+        ],
+        "title": "LegalReference"
+      }
+    }
+  }
+}

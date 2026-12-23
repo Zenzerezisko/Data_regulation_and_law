@@ -2,21 +2,26 @@
 name = "cross-border-data-assessment"
 version = "0.1.0"
 requires-python = ">=3.12"
+# FastAPI 0.138.0 is the first release with app.frontend(), used in app/main.py.
 dependencies = [
-    "fastapi>=0.110,<1.0",
-    "pydantic>=2.6,<3.0",
+    "fastapi>=0.138.0,<1.0",
+    "pydantic>=2.9,<3.0",
     "SQLAlchemy>=2.0,<3.0",
     "psycopg[binary]>=3.2,<4.0",
     "uvicorn[standard]>=0.27,<1.0",
-    "pytest>=8.0,<9.0",
-    "httpx>=0.27,<1.0",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<10.0",
+    "httpx2>=2.18,<3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.vercel]
 entrypoint = "app.main:app"
-
-[tool.vercel.scripts]
-build = "npm --prefix frontend ci && npm --prefix frontend run build"
 
 [tool.vercel.fastapi.static]
 exclude = true

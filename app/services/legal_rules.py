@@ -19,6 +19,15 @@ from app.services.transfer_analyzer import TransferAssessmentResult, TransferSta
 DEFAULT_RULES_PATH = Path(__file__).resolve().parents[1] / "knowledge_base" / "gdpr_articles.json"
 
 
+# Wording approved by the project owner. Careful on purpose: it states what
+# follows from the user's own answers, and is explicitly not legal advice.
+NO_MECHANISM_WARNING = (
+    "Based on your answers, no transfer mechanism under GDPR Chapter V has been identified for this transfer. "
+    "If that is correct, the transfer should not go ahead until a valid mechanism is in place. "
+    "Get advice from a qualified privacy lawyer. This tool gives decision support, not legal advice."
+)
+
+
 class LegalRulesError(RuntimeError):
     """Raised when the legal rules knowledge base is unavailable or malformed."""
 
@@ -44,6 +53,9 @@ class LegalFacts(BaseModel):
     article_32_appropriate_measures_in_place: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     article_35_dpia_required: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     article_35_dpia_completed: KnowledgeStatus = KnowledgeStatus.UNKNOWN
+    # Has a third-country court or administrative authority required the
+    # vendor (or exporter) to transfer or disclose this data?
+    article_48_third_country_disclosure_demand: KnowledgeStatus = KnowledgeStatus.UNKNOWN
 
 
 class LegalFinding(BaseModel):
@@ -135,7 +147,7 @@ def _evaluate_rule(
         if assessment.retention_period:
             triggers.append(f"Retention period is reported: {assessment.retention_period}")
         secondary_use = any(value is KnowledgeStatus.YES for value in (
-            assessment.model_training, assessment.other_secondary_purposes, assessment.secondary_purposes
+            assessment.model_training, assessment.other_secondary_purposes
         ))
         if secondary_use:
             triggers.append("The questionnaire reports model training or another secondary use.")
@@ -261,6 +273,18 @@ def _evaluate_rule(
         else:
             reasoning = "The questionnaire lacks the scale, context, monitoring, and risk-screening facts needed to determine whether Article 35 requires a DPIA. Special-category data alone does not automatically establish the Article 35(3)(b) large-scale condition."
             missing.append("Document an Article 35 screening against processing nature, scope, context, purposes, Article 35(3), and applicable authority lists.")
+    elif rule_id in {"article_45", "article_46"} and transfer is not None and transfer.mechanism_conflict:
+        # Checked before the transfer-status branches so the contradiction is
+        # shown even when the transfer classification is still indeterminate.
+        triggers.append("Reported mechanism: adequacy_decision.")
+        if rule_id == "article_45":
+            status = FindingStatus.POTENTIAL_RISK
+            reasoning = transfer.mechanism_conflict
+            missing.append("The specific adequacy decision relied on, with evidence that it is current and covers this recipient and transfer.")
+        else:
+            status = FindingStatus.UNKNOWN
+            reasoning = "The reported adequacy route is not supported by the knowledge base, so Article 46 cannot be set aside. Identify whether an Article 46 safeguard is used."
+            missing.append("Whether an Article 46 safeguard is relied upon, and the supporting terms and evidence.")
     elif rule_id.startswith("article_4"):
         if transfer is None:
             missing.append("Chapter V transfer screening result based on exporter GDPR status, data disclosure, and importer location.")
@@ -277,7 +301,7 @@ def _evaluate_rule(
             if rule_id == "article_44":
                 if mechanism is TransferMechanism.NONE_IDENTIFIED:
                     status = FindingStatus.POTENTIAL_RISK
-                    reasoning = "A transfer is indicated and the questionnaire reports no identified transfer mechanism. Confirm whether an applicable Chapter V route exists; the facts do not prove that none exists."
+                    reasoning = NO_MECHANISM_WARNING
                     missing.append("Evidence of a currently applicable Article 45 decision, Article 46 safeguard, or narrowly applicable Article 49 derogation.")
                 else:
                     status = FindingStatus.POTENTIAL_RISK
@@ -316,8 +340,18 @@ def _evaluate_rule(
                     status = FindingStatus.NO_ISSUE_IDENTIFIED
                     reasoning = "BCRs are not identified as the reported route for this transfer. This does not assess any alternative route."
             elif rule_id == "article_48":
-                missing.append("Whether a third-country court or administrative decision has required disclosure and whether an applicable international agreement exists.")
-                reasoning = "No questionnaire facts address third-country public-authority disclosure demands, so Article 48 cannot be screened."
+                demand = facts.article_48_third_country_disclosure_demand
+                if demand is KnowledgeStatus.YES:
+                    status = FindingStatus.POTENTIAL_RISK
+                    triggers.append("A third-country court or authority demand to disclose this data is reported.")
+                    reasoning = "A third-country court or administrative decision requiring disclosure is reported. Under Article 48 such a decision is not by itself a basis for transfer; it can be recognised only on the basis of an international agreement, without prejudice to other Chapter V grounds."
+                    missing.append("The demand itself, the authority and legal basis cited, any applicable international agreement (e.g. a mutual legal assistance treaty), and how the vendor responded.")
+                elif demand is KnowledgeStatus.NO:
+                    status = FindingStatus.NO_ISSUE_IDENTIFIED
+                    reasoning = "No third-country disclosure demand is reported for this data."
+                else:
+                    reasoning = "It is not known whether a third-country court or authority has demanded disclosure of this data, so Article 48 cannot be screened. Ask the vendor."
+                    missing.append("Whether a third-country court or administrative decision has required disclosure and whether an applicable international agreement exists.")
             elif rule_id == "article_49":
                 if mechanism is TransferMechanism.DEROGATION:
                     status = FindingStatus.POTENTIAL_RISK

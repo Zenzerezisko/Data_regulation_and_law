@@ -1,0 +1,1308 @@
+{
+ "vendor_details": {
+  "name": "Support Vendor Pvt Ltd",
+  "legal_entity": null,
+  "country_of_establishment": "IN",
+  "gdpr_role": "processor",
+  "service_description": null,
+  "uses_subprocessors": "yes",
+  "subprocessors": [
+   "Cloud Host Ltd"
+  ]
+ },
+ "transfer_status": "transfer_indicated",
+ "transfer_analysis": {
+  "status": "transfer_indicated",
+  "destination_country": "IN",
+  "destination_country_code": "IN",
+  "mechanism_conflict": "Contradiction: the questionnaire says this transfer relies on an adequacy decision, but the knowledge base version 2026-12-23, last verified 2026-12-17 records no adequacy decision for India (IN). Either the mechanism answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established.",
+  "transfer_mechanism": "adequacy_decision",
+  "exporter_role": "controller",
+  "importer_role": "processor",
+  "recipient_subject_to_gdpr_article_3": "unknown",
+  "adequacy_coverage": "no_decision_identified_in_knowledge_base",
+  "adequacy_scope": null,
+  "possible_article_46_mechanisms": [
+   {
+    "name": "Legally binding and enforceable instrument between public authorities or bodies",
+    "provision": "GDPR Article 46(2)(a)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   },
+   {
+    "name": "Binding corporate rules",
+    "provision": "GDPR Article 46(2)(b)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   },
+   {
+    "name": "Standard data protection clauses adopted by the Commission",
+    "provision": "GDPR Article 46(2)(c)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   },
+   {
+    "name": "Standard data protection clauses adopted by a supervisory authority and approved by the Commission",
+    "provision": "GDPR Article 46(2)(d)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   },
+   {
+    "name": "Approved code of conduct with binding and enforceable commitments",
+    "provision": "GDPR Article 46(2)(e)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   },
+   {
+    "name": "Approved certification mechanism with binding and enforceable commitments",
+    "provision": "GDPR Article 46(2)(f)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   },
+   {
+    "name": "Contractual clauses authorised by a supervisory authority",
+    "provision": "GDPR Article 46(3)(a)",
+    "applicability_note": "Potential Article 46 route only; applicability, required approvals, enforceability, and documentation need case-specific verification."
+   }
+  ],
+  "onward_transfers": [
+   {
+    "recipient": "Cloud Host Ltd",
+    "locations": [],
+    "location_status": "unknown"
+   }
+  ],
+  "relevant_legal_provisions": [
+   {
+    "provision": "GDPR Article 3",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Territorial scope; exporter applicability and the recipient's separately reported territorial scope."
+   },
+   {
+    "provision": "GDPR Article 44",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "General principle governing transfers to third countries or international organisations."
+   },
+   {
+    "provision": "EDPB Guidelines 05/2021 v2.0",
+    "source_url": "https://www.edpb.europa.eu/documents/guideline/guidelines-052021-on-the-interplay-between-the-application-of-article-3-and-the_en",
+    "relevance": "Three cumulative criteria used for this transfer screening."
+   },
+   {
+    "provision": "GDPR Article 45",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Adequacy-decision route; destination scope is looked up in the versioned knowledge base."
+   },
+   {
+    "provision": "GDPR Article 46",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Possible appropriate safeguards where no applicable Article 45 adequacy decision is relied upon."
+   }
+  ],
+  "reasoning": [
+   "The recipient is reported as a processor; confirm that this is the legal entity receiving or being given access to the data.",
+   "The exporter is reported as a controller for the processing.",
+   "The supplied facts meet all three cumulative EDPB criteria: exporter subject to GDPR, data made available to another party, and recipient in a third country.",
+   "The recipient's own Article 3 status is not established; it is recorded separately and does not determine the importer-location criterion.",
+   "No adequacy decision for this destination was identified in the configured knowledge base; this is not a conclusion that no decision exists if the dataset is stale or incomplete.",
+   "Contradiction: the questionnaire says this transfer relies on an adequacy decision, but the knowledge base version 2026-12-23, last verified 2026-12-17 records no adequacy decision for India (IN). Either the mechanism answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established.",
+   "Named subprocessors are listed as possible onward recipients. Their legal entities, countries, access, and transfer routes require verification."
+  ],
+  "missing_information": [],
+  "human_review_issues": [
+   "Resolve the contradiction between the reported adequacy decision and the knowledge base before relying on this transfer.",
+   "Map each subprocessor to its legal entity, processing role, locations, remote access, and onward transfer mechanism.",
+   "Confirm whether a transfer assessment is required and documented for the selected route; this analyzer does not determine sufficiency."
+  ],
+  "rules_version": "2026-12-23",
+  "rules_last_verified": "2026-12-17"
+ },
+ "legal_findings": [
+  {
+   "rule_id": "article_5",
+   "provision": "GDPR Article 5(1)(a)-(f), Article 5(2)",
+   "title": "Data protection principles and accountability",
+   "status": "unknown",
+   "triggering_facts": [
+    "Processing purpose is stated: Customer support tickets"
+   ],
+   "reasoning": "Storage limitation cannot be screened because no retention period or criterion was provided.",
+   "missing_evidence": [
+    "Retention period or criteria for determining it.",
+    "Categories of personal data processed."
+   ],
+   "legal_reference": "Personal data must be processed according to the principles, including purpose limitation, data minimisation, accuracy, storage limitation, integrity and confidentiality; the controller must be able to demonstrate compliance.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_6",
+   "provision": "GDPR Article 6(1)",
+   "title": "Lawfulness of processing",
+   "status": "unknown",
+   "triggering_facts": [],
+   "reasoning": "No lawful basis is identified in the questionnaire. This is an information gap, not proof that processing has no lawful basis.",
+   "missing_evidence": [
+    "Identify the Article 6(1) lawful basis for each purpose.",
+    "Evidence that the basis's conditions are satisfied."
+   ],
+   "legal_reference": "Processing must have at least one applicable Article 6(1) lawful basis; the basis must fit the actual processing and purpose.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_9",
+   "provision": "GDPR Article 9(1)-(2)",
+   "title": "Special-category data",
+   "status": "unknown",
+   "triggering_facts": [],
+   "reasoning": "The special-category data indicator is unknown, so the Article 9 condition cannot be screened.",
+   "missing_evidence": [
+    "Whether special-category data is processed."
+   ],
+   "legal_reference": "Processing special-category data is prohibited unless an Article 9(2) condition applies, in addition to an Article 6 lawful basis.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_28",
+   "provision": "GDPR Article 28(1)-(4)",
+   "title": "Processor requirements",
+   "status": "unknown",
+   "triggering_facts": [
+    "The vendor is reported as a processor."
+   ],
+   "reasoning": "The vendor is reported as a processor, but the existence and content of its Article 28 instrument are unknown.",
+   "missing_evidence": [
+    "Evidence of the binding Article 28 contract or other legal act and its required terms.",
+    "Whether the processor engages subprocessors and, if so, the applicable authorisation and contract terms."
+   ],
+   "legal_reference": "A controller must use processors providing sufficient guarantees; processing by a processor must be governed by a binding contract or legal act containing the required terms. Subprocessor conditions also apply.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_32",
+   "provision": "GDPR Article 32(1)-(4)",
+   "title": "Security of processing",
+   "status": "unknown",
+   "triggering_facts": [],
+   "reasoning": "Reported safeguards are not enough to determine whether the overall security level is appropriate to the risks under Article 32.",
+   "missing_evidence": [
+    "Risk-based technical and organisational security assessment, including confidentiality, integrity, availability, resilience, restoration, and regular testing.",
+    "Access-control design and evidence of operation.",
+    "Security documentation or equivalent evidence for review."
+   ],
+   "legal_reference": "Controllers and processors must implement technical and organisational measures appropriate to the risk, taking into account the specified contextual factors.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_35",
+   "provision": "GDPR Article 35(1)-(4)",
+   "title": "Data protection impact assessment",
+   "status": "unknown",
+   "triggering_facts": [],
+   "reasoning": "The questionnaire lacks the scale, context, monitoring, and risk-screening facts needed to determine whether Article 35 requires a DPIA. Special-category data alone does not automatically establish the Article 35(3)(b) large-scale condition.",
+   "missing_evidence": [
+    "Document an Article 35 screening against processing nature, scope, context, purposes, Article 35(3), and applicable authority lists."
+   ],
+   "legal_reference": "A controller must carry out a DPIA before processing likely to result in high risk; Article 35(3) identifies cases where a DPIA is required, and supervisory authorities publish lists.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_44",
+   "provision": "GDPR Article 44",
+   "title": "General principle for transfers",
+   "status": "potential_risk",
+   "triggering_facts": [
+    "A Chapter V transfer is indicated to IN."
+   ],
+   "reasoning": "A transfer mechanism is reported or remains unknown. The engine cannot determine whether it is applicable or preserves the required level of protection.",
+   "missing_evidence": [
+    "Documented legal route and evidence that the route's conditions are satisfied for this recipient and onward transfers."
+   ],
+   "legal_reference": "A Chapter V transfer must comply with Chapter V and preserve the level of protection guaranteed by the GDPR.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_45",
+   "provision": "GDPR Article 45(1)-(5)",
+   "title": "Transfers based on an adequacy decision",
+   "status": "potential_risk",
+   "triggering_facts": [
+    "Reported mechanism: adequacy_decision."
+   ],
+   "reasoning": "Contradiction: the questionnaire says this transfer relies on an adequacy decision, but the knowledge base version 2026-12-23, last verified 2026-12-17 records no adequacy decision for India (IN). Either the mechanism answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established.",
+   "missing_evidence": [
+    "The specific adequacy decision relied on, with evidence that it is current and covers this recipient and transfer."
+   ],
+   "legal_reference": "A transfer may rely on a Commission adequacy decision only within that decision's scope and while it remains in force.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_46",
+   "provision": "GDPR Article 46(1)-(3)",
+   "title": "Transfers subject to appropriate safeguards",
+   "status": "unknown",
+   "triggering_facts": [
+    "Reported mechanism: adequacy_decision."
+   ],
+   "reasoning": "The reported adequacy route is not supported by the knowledge base, so Article 46 cannot be set aside. Identify whether an Article 46 safeguard is used.",
+   "missing_evidence": [
+    "Whether an Article 46 safeguard is relied upon, and the supporting terms and evidence."
+   ],
+   "legal_reference": "Without an Article 45 decision, a transfer may proceed with appropriate safeguards and enforceable rights and effective remedies, using a mechanism in Article 46.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_47",
+   "provision": "GDPR Article 47",
+   "title": "Binding corporate rules",
+   "status": "no_issue_identified",
+   "triggering_facts": [
+    "A Chapter V transfer is indicated to IN."
+   ],
+   "reasoning": "BCRs are not identified as the reported route for this transfer. This does not assess any alternative route.",
+   "missing_evidence": [],
+   "legal_reference": "BCRs must meet Article 47 requirements and be approved by the competent supervisory authority.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_48",
+   "provision": "GDPR Article 48",
+   "title": "Transfers or disclosures not authorised by Union law",
+   "status": "unknown",
+   "triggering_facts": [
+    "A Chapter V transfer is indicated to IN."
+   ],
+   "reasoning": "It is not known whether a third-country court or authority has demanded disclosure of this data, so Article 48 cannot be screened. Ask the vendor.",
+   "missing_evidence": [
+    "Whether a third-country court or administrative decision has required disclosure and whether an applicable international agreement exists."
+   ],
+   "legal_reference": "A third-country court or administrative decision requiring transfer or disclosure is not by itself a basis for recognition or enforcement, without prejudice to other Chapter V grounds and applicable international agreements.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  },
+  {
+   "rule_id": "article_49",
+   "provision": "GDPR Article 49(1)-(6)",
+   "title": "Derogations for specific situations",
+   "status": "no_issue_identified",
+   "triggering_facts": [
+    "A Chapter V transfer is indicated to IN."
+   ],
+   "reasoning": "No Article 49 derogation is reported as the transfer route; no derogation-specific issue is identified from these facts.",
+   "missing_evidence": [],
+   "legal_reference": "Article 49 derogations apply only under their stated conditions and are not a general substitute for an adequacy decision or safeguards.",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "source_version": "OJ L 119, 4 May 2016",
+   "rule_version": "2026-12-17"
+  }
+ ],
+ "risk_categories": {
+  "inherent": "low",
+  "residual": "insufficient_information",
+  "legal_uncertainty": "high",
+  "assessment_uncertainty": "medium"
+ },
+ "inherent_risk": {
+  "score": 7,
+  "category": "low",
+  "factors": [
+   {
+    "factor_id": "data_sensitivity",
+    "label": "Data sensitivity",
+    "points": 0,
+    "explanation": "Sensitivity is not classified; an explicit assessment is needed."
+   },
+   {
+    "factor_id": "data_volume",
+    "label": "Data volume",
+    "points": 0,
+    "explanation": "Data volume is not captured in the base questionnaire."
+   },
+   {
+    "factor_id": "data_minimisation_opportunity",
+    "label": "Data-minimisation opportunity",
+    "points": 0,
+    "explanation": "Whether data can be reduced is unknown."
+   },
+   {
+    "factor_id": "subprocessor_complexity",
+    "label": "Subprocessor complexity",
+    "points": 3,
+    "explanation": "1 named subprocessors; count is a complexity proxy, not a country or compliance rating."
+   },
+   {
+    "factor_id": "cross_border_route",
+    "label": "Cross-border route",
+    "points": 4,
+    "explanation": "A Chapter V route is indicated; this adds a modest exposure factor for additional legal and access-control edges, not a finding of illegality or a country rating."
+   }
+  ],
+  "missing_key_facts": []
+ },
+ "residual_risk": {
+  "score": 7,
+  "category": "insufficient_information",
+  "factors": [
+   {
+    "factor_id": "data_sensitivity",
+    "label": "Data sensitivity",
+    "points": 0,
+    "explanation": "Sensitivity is not classified; an explicit assessment is needed."
+   },
+   {
+    "factor_id": "data_volume",
+    "label": "Data volume",
+    "points": 0,
+    "explanation": "Data volume is not captured in the base questionnaire."
+   },
+   {
+    "factor_id": "data_minimisation_opportunity",
+    "label": "Data-minimisation opportunity",
+    "points": 0,
+    "explanation": "Whether data can be reduced is unknown."
+   },
+   {
+    "factor_id": "subprocessor_complexity",
+    "label": "Subprocessor complexity",
+    "points": 3,
+    "explanation": "1 named subprocessors; count is a complexity proxy, not a country or compliance rating."
+   },
+   {
+    "factor_id": "cross_border_route",
+    "label": "Cross-border route",
+    "points": 4,
+    "explanation": "A Chapter V route is indicated; this adds a modest exposure factor for additional legal and access-control edges, not a finding of illegality or a country rating."
+   },
+   {
+    "factor_id": "encryption_in_transit",
+    "label": "Encryption in transit",
+    "points": 0,
+    "explanation": "The safeguard status is unknown; missing information is reflected in uncertainty, not treated as a confirmed failure."
+   },
+   {
+    "factor_id": "encryption_at_rest",
+    "label": "Encryption at rest",
+    "points": 0,
+    "explanation": "The safeguard status is unknown; missing information is reflected in uncertainty, not treated as a confirmed failure."
+   },
+   {
+    "factor_id": "pseudonymisation",
+    "label": "Pseudonymisation",
+    "points": 0,
+    "explanation": "The safeguard status is unknown; missing information is reflected in uncertainty, not treated as a confirmed failure."
+   },
+   {
+    "factor_id": "plaintext_access",
+    "label": "Vendor plaintext access",
+    "points": 0,
+    "explanation": "Vendor plaintext access is unknown; no positive or negative control credit is assumed."
+   },
+   {
+    "factor_id": "subprocessor_plaintext_access",
+    "label": "Subprocessor plaintext access",
+    "points": 0,
+    "explanation": "Subprocessor plaintext access is unknown or not independently verified."
+   },
+   {
+    "factor_id": "exporter_key_control",
+    "label": "Exporter-controlled keys and plaintext need",
+    "points": 0,
+    "explanation": "No key-control mitigation credit: key custody or plaintext requirements are unknown, or the service requires readable data."
+   },
+   {
+    "factor_id": "access_controls",
+    "label": "Access controls",
+    "points": 0,
+    "explanation": "No access-control description was supplied; this adds a review signal, not a confirmed violation."
+   },
+   {
+    "factor_id": "retention_profile",
+    "label": "Retention profile",
+    "points": 0,
+    "explanation": "Retention profile is unknown."
+   },
+   {
+    "factor_id": "government_access_risk",
+    "label": "Government-access risk",
+    "points": 0,
+    "explanation": "Destination-specific government-access exposure is not assessed; no country-based point value is assigned."
+   }
+  ],
+  "missing_key_facts": [
+   "How sensitive the data is, including whether special-category data is involved.",
+   "Whether the vendor can read the data in plain (unencrypted) form.",
+   "Whether data is encrypted in transit and at rest."
+  ]
+ },
+ "legal_uncertainty": {
+  "score": 44,
+  "category": "high",
+  "factors": [
+   {
+    "factor_id": "adequacy_claim_conflict",
+    "label": "Adequacy claim not supported",
+    "points": 20,
+    "explanation": "An adequacy decision is claimed but the knowledge base does not support it for this destination; this scores at least as high as reporting no mechanism."
+   },
+   {
+    "factor_id": "dpa_evidence",
+    "label": "Processor contract evidence",
+    "points": 7,
+    "explanation": "Processor contract evidence is not reported as available; absence of evidence is uncertainty, not proof of non-compliance."
+   },
+   {
+    "factor_id": "privacy_policy_evidence",
+    "label": "Vendor transparency evidence",
+    "points": 3,
+    "explanation": "Vendor transparency evidence is not reported as available; absence of evidence is uncertainty, not proof of non-compliance."
+   },
+   {
+    "factor_id": "subprocessor_evidence",
+    "label": "Subprocessor transparency evidence",
+    "points": 6,
+    "explanation": "Subprocessor transparency evidence is not reported as available; absence of evidence is uncertainty, not proof of non-compliance."
+   },
+   {
+    "factor_id": "government_access_review",
+    "label": "Government-access review",
+    "points": 8,
+    "explanation": "No completed government-access assessment is established."
+   }
+  ],
+  "missing_key_facts": []
+ },
+ "assessment_uncertainty": {
+  "score": 30,
+  "category": "medium",
+  "factors": [
+   {
+    "factor_id": "sensitivity_unknown",
+    "label": "Sensitivity classification",
+    "points": 3,
+    "explanation": "Data sensitivity remains unclassified."
+   },
+   {
+    "factor_id": "volume_unknown",
+    "label": "Data volume",
+    "points": 4,
+    "explanation": "Data volume is not captured in the base questionnaire."
+   },
+   {
+    "factor_id": "minimisation_unknown",
+    "label": "Data-minimisation opportunity",
+    "points": 2,
+    "explanation": "Potential to reduce data scope has not been assessed."
+   },
+   {
+    "factor_id": "plaintext_access_unknown",
+    "label": "Plaintext access",
+    "points": 3,
+    "explanation": "Vendor plaintext access is unknown."
+   },
+   {
+    "factor_id": "security_documentation",
+    "label": "Security evidence",
+    "points": 4,
+    "explanation": "Security documentation is not reported available."
+   },
+   {
+    "factor_id": "retention_profile_unknown",
+    "label": "Retention assessment",
+    "points": 3,
+    "explanation": "Retention suitability has not been classified."
+   },
+   {
+    "factor_id": "retention_period_missing",
+    "label": "Retention period",
+    "points": 3,
+    "explanation": "No retention period or criteria were provided."
+   },
+   {
+    "factor_id": "safeguards_assessment",
+    "label": "Safeguards assessment",
+    "points": 8,
+    "explanation": "Safeguards analyzer status is insufficient_information; score does not treat the status as a legal finding."
+   }
+  ],
+  "missing_key_facts": []
+ },
+ "safeguards": {
+  "status": "insufficient_information",
+  "risks_addressed": [],
+  "residual_risks": [
+   "Transit protection is unknown; the questionnaire does not establish whether connections use TLS or equivalent protection.",
+   "Encryption at rest and its coverage (including backups, logs, and replicas) are unknown.",
+   "Vendor plaintext access is unknown.",
+   "Pseudonymisation status is unknown.",
+   "Access-control design and operating evidence were not provided.",
+   "No retention period or criteria were provided.",
+   "Vendor deletion and return capabilities are unknown.",
+   "Subprocessor access is reported or indicated; their locations, roles, plaintext access, security controls, and onward-transfer routes are not mapped here.",
+   "Third-country government-access risks and the practical effectiveness of supplementary measures are unknown.",
+   "No supplementary technical, contractual, or organisational measures were described."
+  ],
+  "limitations": [
+   "Questionnaire answers and supplemental facts are reported inputs and were not independently verified.",
+   "This assessment does not certify Article 32 compliance or determine whether a transfer tool is legally valid.",
+   "The questionnaire does not provide protocol configuration, cryptographic parameters, architecture, logs, penetration-test results, or the full threat model.",
+   "Encryption and pseudonymisation do not by themselves establish that data is anonymous or inaccessible to a recipient or public authority.",
+   "A definitive assessment of third-country law and practice requires current, destination-specific legal and factual analysis."
+  ],
+  "recommendations": [
+   "Obtain current transport-security configuration and verify protocol versions, cipher suites, certificate validation, and termination points.",
+   "Document at-rest encryption coverage, key lifecycle, backup treatment, and which systems can access decrypted data.",
+   "Obtain a data-flow and access-path description that identifies where data is decrypted and which vendor personnel or systems can read it.",
+   "Document authentication, role-based access, least privilege, privileged-access workflows, logging, review cadence, and incident response.",
+   "Set a purpose-based retention period or objective criteria, including for caches, replicas, backups, and logs.",
+   "Obtain contractual and technical details for return/deletion at end of service and after instructions, including backup and subprocessor handling.",
+   "Map each subprocessor and onward recipient to its legal entity, location, data access, safeguards, approval/contract chain, and deletion controls.",
+   "Complete and document a transfer-specific assessment of government access and the effectiveness of supplementary technical, contractual, and organisational measures.",
+   "Identify additional technical, contractual, and organisational measures based on the transfer-specific risk assessment; do not rely on encryption labels alone."
+  ],
+  "legal_references": [
+   {
+    "provision": "GDPR Article 32(1)-(2)",
+    "source": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Risk-based technical and organisational measures; encryption and pseudonymisation are examples of measures where appropriate, not universal stand-alone guarantees."
+   },
+   {
+    "provision": "GDPR Articles 44-46",
+    "source": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Third-country transfers must use an applicable Chapter V route and preserve the required level of protection; technical measures require transfer-specific assessment."
+   },
+   {
+    "provision": "EDPB Recommendations 01/2020, version 2.0",
+    "source": "European Data Protection Board, final version adopted 18 June 2021",
+    "source_url": "https://www.edpb.europa.eu/documents/recommendation/recommendations-012020-on-measures-that-supplement-transfer-tools-to_en",
+    "relevance": "Supplementary measures should be assessed against the transfer context; encryption can be effective in scenarios where the importer cannot access data in the clear and key custody is protected."
+   },
+   {
+    "provision": "GDPR Article 4(5) and Recital 26",
+    "source": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Pseudonymised data remains identifiable using additional information; anonymisation depends on whether identification is reasonably likely in context."
+   },
+   {
+    "provision": "GDPR Article 5(1)(e) and Article 28(3)(g)",
+    "source": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+    "relevance": "Storage limitation and processor return/deletion obligations are relevant to retention and deletion planning."
+   }
+  ]
+ },
+ "missing_evidence": [
+  "Retention period or criteria for determining it.",
+  "Categories of personal data processed.",
+  "Identify the Article 6(1) lawful basis for each purpose.",
+  "Evidence that the basis's conditions are satisfied.",
+  "Whether special-category data is processed.",
+  "Evidence of the binding Article 28 contract or other legal act and its required terms.",
+  "Whether the processor engages subprocessors and, if so, the applicable authorisation and contract terms.",
+  "Risk-based technical and organisational security assessment, including confidentiality, integrity, availability, resilience, restoration, and regular testing.",
+  "Access-control design and evidence of operation.",
+  "Security documentation or equivalent evidence for review.",
+  "Document an Article 35 screening against processing nature, scope, context, purposes, Article 35(3), and applicable authority lists.",
+  "Documented legal route and evidence that the route's conditions are satisfied for this recipient and onward transfers.",
+  "The specific adequacy decision relied on, with evidence that it is current and covers this recipient and transfer.",
+  "Whether an Article 46 safeguard is relied upon, and the supporting terms and evidence.",
+  "Whether a third-country court or administrative decision has required disclosure and whether an applicable international agreement exists.",
+  "Data sensitivity remains unclassified.",
+  "Data volume is not captured in the base questionnaire.",
+  "Potential to reduce data scope has not been assessed.",
+  "Vendor plaintext access is unknown.",
+  "Security documentation is not reported available.",
+  "Retention suitability has not been classified.",
+  "No retention period or criteria were provided.",
+  "Safeguards analyzer status is insufficient_information; score does not treat the status as a legal finding."
+ ],
+ "recommendations": [
+  {
+   "recommendation_id": "transfer_adequacy_claim_conflict",
+   "action": "Resolve the contradiction: an adequacy decision is claimed that the knowledge base does not support",
+   "triggering_issue": "Contradiction: the questionnaire says this transfer relies on an adequacy decision, but the knowledge base version 2026-12-23, last verified 2026-12-17 records no adequacy decision for India (IN). Either the mechanism answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established.",
+   "priority": "critical",
+   "reason": "If no applicable adequacy decision exists, the transfer has no identified Chapter V mechanism. This tool cannot decide which side is right; a qualified reviewer must.",
+   "legal_reference": "GDPR Articles 44, 45 and 46",
+   "evidence_required": [
+    "The specific Commission adequacy decision relied on, and its scope",
+    "Evidence that the recipient and transfer fall within that scope",
+    "If none applies: the Article 46 safeguard or Article 49 derogation actually used"
+   ],
+   "suggested_remediation": "Check the current Commission adequacy list. If no decision covers this transfer, correct the mechanism answer and put a valid mechanism in place before relying on the transfer."
+  },
+  {
+   "recommendation_id": "legal_article_44",
+   "action": "Establish and document the Chapter V transfer route",
+   "triggering_issue": "GDPR Article 44: potential_risk. A transfer mechanism is reported or remains unknown. The engine cannot determine whether it is applicable or preserves the required level of protection.",
+   "priority": "high",
+   "reason": "A transfer is indicated or unresolved, and the general transfer route is not established by the supplied findings.",
+   "legal_reference": "GDPR Article 44",
+   "evidence_required": [
+    "Documented legal route and evidence that the route's conditions are satisfied for this recipient and onward transfers."
+   ],
+   "suggested_remediation": "Confirm the exporter, importer, data availability, destination, and route; document the applicable Chapter V basis and onward-transfer chain."
+  },
+  {
+   "recommendation_id": "transfer_impact_review",
+   "action": "Determine and document whether a Transfer Impact Assessment is required",
+   "triggering_issue": "The transfer analyzer flags unresolved transfer-assessment documentation or legal review.",
+   "priority": "high",
+   "reason": "The transfer tool and destination-specific legal/access context may require further documented assessment; no conclusion on necessity or sufficiency is made here.",
+   "legal_reference": "GDPR Articles 44 and 46; EDPB Recommendations 01/2020",
+   "evidence_required": [
+    "Selected transfer mechanism",
+    "Destination-specific laws and practices analysis",
+    "Recipient/subprocessor access and onward-transfer map",
+    "Supplementary-measure effectiveness evidence"
+   ],
+   "suggested_remediation": "Complete a transfer-specific assessment with qualified privacy counsel and the vendor, then document measures and any remaining risk."
+  },
+  {
+   "recommendation_id": "transfer_map_subprocessors",
+   "action": "Identify and map subprocessors and onward transfers",
+   "triggering_issue": "Named onward recipients require mapping: Cloud Host Ltd",
+   "priority": "high",
+   "reason": "Subprocessor locations, roles, access, and transfer routes affect the actual data flow and applicable safeguards.",
+   "legal_reference": "GDPR Articles 28(2)-(4) and 44-46",
+   "evidence_required": [
+    "Current subprocessor register",
+    "Each entity\u2019s role, country, storage and remote-access locations",
+    "Authorisation and contract chain",
+    "Onward transfer mechanism and safeguard evidence"
+   ],
+   "suggested_remediation": "Obtain a current subprocessor list and document each entity, data access, country, onward recipient, contract, and transfer route."
+  },
+  {
+   "recommendation_id": "safeguard_8",
+   "action": "Complete and document a transfer-specific assessment of government access and the effectiveness of supplementary technical, contractual, and organisational measures.",
+   "triggering_issue": "Subprocessor access is reported or indicated; their locations, roles, plaintext access, security controls, and onward-transfer routes are not mapped here.",
+   "priority": "high",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Articles 44-46; EDPB Recommendations 01/2020",
+   "evidence_required": [
+    "Transfer-specific threat assessment",
+    "Supplementary-measure design and effectiveness evidence",
+    "Onward recipient and government-access analysis"
+   ],
+   "suggested_remediation": "Complete and document a transfer-specific assessment of government access and the effectiveness of supplementary technical, contractual, and organisational measures."
+  },
+  {
+   "recommendation_id": "risk_review_access_law",
+   "action": "Review government-access exposure for each destination and recipient",
+   "triggering_issue": "Risk assessment identifies an elevated or unassessed government-access factor.",
+   "priority": "high",
+   "reason": "Access risk depends on the applicable law and practice, actual recipient access, and available technical measures\u2014not country identity alone.",
+   "legal_reference": "GDPR Articles 44-46; EDPB Recommendations 01/2020",
+   "evidence_required": [
+    "Destination-specific legal assessment",
+    "Vendor access and demand-response information",
+    "Key custody and plaintext architecture",
+    "Effectiveness evidence for supplementary measures"
+   ],
+   "suggested_remediation": "Document the relevant legal and technical analysis with qualified counsel; add effective supplementary measures or redesign the flow where necessary."
+  },
+  {
+   "recommendation_id": "risk_collect_key_facts",
+   "action": "Collect the missing key facts before relying on the residual-risk result",
+   "triggering_issue": "3 key facts are unknown, so residual risk is reported as insufficient information rather than low.",
+   "priority": "high",
+   "reason": "A residual score built mostly from unknown answers would look reassuring without being supported by facts.",
+   "legal_reference": null,
+   "evidence_required": [
+    "How sensitive the data is, including whether special-category data is involved.",
+    "Whether the vendor can read the data in plain (unencrypted) form.",
+    "Whether data is encrypted in transit and at rest."
+   ],
+   "suggested_remediation": "Answer each listed question with the vendor and the business owner, then re-run the assessment."
+  },
+  {
+   "recommendation_id": "risk_escalate_legal_uncertainty",
+   "action": "Escalate unresolved transfer and contract questions to a qualified reviewer",
+   "triggering_issue": "Legal uncertainty score is 44 (high); contributing factors are listed below.",
+   "priority": "high",
+   "reason": "The screening identifies unresolved legal-route or supporting-evidence questions that should be resolved before relying on the arrangement.",
+   "legal_reference": "GDPR Articles 28 and 44-49",
+   "evidence_required": [
+    "An adequacy decision is claimed but the knowledge base does not support it for this destination; this scores at least as high as reporting no mechanism.",
+    "Processor contract evidence is not reported as available; absence of evidence is uncertainty, not proof of non-compliance.",
+    "Vendor transparency evidence is not reported as available; absence of evidence is uncertainty, not proof of non-compliance.",
+    "Subprocessor transparency evidence is not reported as available; absence of evidence is uncertainty, not proof of non-compliance.",
+    "No completed government-access assessment is established."
+   ],
+   "suggested_remediation": "Have a qualified privacy reviewer assess the identified transfer mechanism, adequacy scope, contractual terms, and destination-specific facts, then record the decision and evidence."
+  },
+  {
+   "recommendation_id": "legal_article_9",
+   "action": "Confirm the Article 9 condition and supporting evidence",
+   "triggering_issue": "GDPR Article 9(1)-(2): unknown. The special-category data indicator is unknown, so the Article 9 condition cannot be screened.",
+   "priority": "medium",
+   "reason": "Special-category processing is reported or its status is unresolved; an applicable Article 9(2) condition must be identified and assessed alongside Article 6.",
+   "legal_reference": "GDPR Article 9(1)-(2)",
+   "evidence_required": [
+    "Whether special-category data is processed."
+   ],
+   "suggested_remediation": "Confirm the data categories, identify the specific Article 9(2) condition, and obtain qualified review of its conditions and any required safeguards."
+  },
+  {
+   "recommendation_id": "legal_article_28",
+   "action": "Obtain and review the processor agreement (DPA or other binding legal act)",
+   "triggering_issue": "GDPR Article 28(1)-(4): unknown. The vendor is reported as a processor, but the existence and content of its Article 28 instrument are unknown.",
+   "priority": "medium",
+   "reason": "The vendor is reported as a processor and the existence or required terms of the Article 28 instrument are missing or unresolved.",
+   "legal_reference": "GDPR Article 28(1)-(4)",
+   "evidence_required": [
+    "Evidence of the binding Article 28 contract or other legal act and its required terms.",
+    "Whether the processor engages subprocessors and, if so, the applicable authorisation and contract terms."
+   ],
+   "suggested_remediation": "Obtain the executed instrument and check processing instructions, confidentiality, security, assistance, audits, deletion/return, and subprocessor terms as applicable."
+  },
+  {
+   "recommendation_id": "legal_identify_subprocessors",
+   "action": "Identify subprocessors and document their access and contract chain",
+   "triggering_issue": "GDPR Article 28(1)-(4): subprocessor use, identities, or required terms are unresolved.",
+   "priority": "medium",
+   "reason": "Processor subprocessing can introduce additional recipients and onward access paths that need to be identified and governed.",
+   "legal_reference": "GDPR Article 28(2)-(4)",
+   "evidence_required": [
+    "Whether the processor engages subprocessors and, if so, the applicable authorisation and contract terms."
+   ],
+   "suggested_remediation": "Obtain the current list, confirm the authorisation approach, and review flow-down terms and access for each subprocessor."
+  },
+  {
+   "recommendation_id": "legal_article_35",
+   "action": "Complete and document an Article 35 DPIA screening",
+   "triggering_issue": "GDPR Article 35(1)-(4): unknown. The questionnaire lacks the scale, context, monitoring, and risk-screening facts needed to determine whether Article 35 requires a DPIA. Special-category data alone does not automatically establish the Article 35(3)(b) large-scale condition.",
+   "priority": "medium",
+   "reason": "The available facts do not resolve whether the processing is likely to result in high risk, or the supplied facts report a required but incomplete DPIA.",
+   "legal_reference": "GDPR Article 35(1)-(4)",
+   "evidence_required": [
+    "Document an Article 35 screening against processing nature, scope, context, purposes, Article 35(3), and applicable authority lists."
+   ],
+   "suggested_remediation": "Document screening against Article 35(1), Article 35(3), and applicable supervisory-authority lists; complete the DPIA before processing if required."
+  },
+  {
+   "recommendation_id": "legal_article_46",
+   "action": "Evaluate the applicability and evidence for an Article 46 safeguard",
+   "triggering_issue": "GDPR Article 46(1)-(3): unknown. The reported adequacy route is not supported by the knowledge base, so Article 46 cannot be set aside. Identify whether an Article 46 safeguard is used.",
+   "priority": "medium",
+   "reason": "A transfer is indicated and the safeguard route or supporting instrument is missing or has not been validated.",
+   "legal_reference": "GDPR Article 46(1)-(3)",
+   "evidence_required": [
+    "Whether an Article 46 safeguard is relied upon, and the supporting terms and evidence."
+   ],
+   "suggested_remediation": "Identify the applicable mechanism and parties; review its terms, scope, enforceable rights, remedies, and supplementary measures where relevant."
+  },
+  {
+   "recommendation_id": "safeguard_1",
+   "action": "Obtain current transport-security configuration and verify protocol versions, cipher suites, certificate validation, and termination points.",
+   "triggering_issue": "Transit protection is unknown; the questionnaire does not establish whether connections use TLS or equivalent protection.",
+   "priority": "medium",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Article 32",
+   "evidence_required": [
+    "TLS/protocol and cipher configuration",
+    "Certificate validation and endpoint termination map",
+    "Current transport-security test results"
+   ],
+   "suggested_remediation": "Obtain current transport-security configuration and verify protocol versions, cipher suites, certificate validation, and termination points."
+  },
+  {
+   "recommendation_id": "safeguard_2",
+   "action": "Document at-rest encryption coverage, key lifecycle, backup treatment, and which systems can access decrypted data.",
+   "triggering_issue": "Encryption at rest and its coverage (including backups, logs, and replicas) are unknown.",
+   "priority": "medium",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Articles 5(1)(e) and 28(3)(g)",
+   "evidence_required": [
+    "At-rest encryption coverage for production, backups, logs, and replicas",
+    "Key custody and rotation documentation",
+    "Evidence of privileged key access controls"
+   ],
+   "suggested_remediation": "Document at-rest encryption coverage, key lifecycle, backup treatment, and which systems can access decrypted data."
+  },
+  {
+   "recommendation_id": "safeguard_5",
+   "action": "Set a purpose-based retention period or objective criteria, including for caches, replicas, backups, and logs.",
+   "triggering_issue": "No retention period or criteria were provided.",
+   "priority": "medium",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Articles 5(1)(e) and 28(3)(g)",
+   "evidence_required": [
+    "Approved retention schedule and justification",
+    "Deletion/return test results",
+    "Backup expiry and subprocessor deletion evidence"
+   ],
+   "suggested_remediation": "Set a purpose-based retention period or objective criteria, including for caches, replicas, backups, and logs."
+  },
+  {
+   "recommendation_id": "safeguard_6",
+   "action": "Obtain contractual and technical details for return/deletion at end of service and after instructions, including backup and subprocessor handling.",
+   "triggering_issue": "Vendor deletion and return capabilities are unknown.",
+   "priority": "medium",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Articles 5(1)(e) and 28(3)(g)",
+   "evidence_required": [
+    "Approved retention schedule and justification",
+    "Deletion/return test results",
+    "Backup expiry and subprocessor deletion evidence"
+   ],
+   "suggested_remediation": "Obtain contractual and technical details for return/deletion at end of service and after instructions, including backup and subprocessor handling."
+  },
+  {
+   "recommendation_id": "safeguard_7",
+   "action": "Map each subprocessor and onward recipient to its legal entity, location, data access, safeguards, approval/contract chain, and deletion controls.",
+   "triggering_issue": "Vendor deletion and return capabilities are unknown.",
+   "priority": "medium",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Articles 5(1)(e) and 28(3)(g)",
+   "evidence_required": [
+    "Approved retention schedule and justification",
+    "Deletion/return test results",
+    "Backup expiry and subprocessor deletion evidence"
+   ],
+   "suggested_remediation": "Map each subprocessor and onward recipient to its legal entity, location, data access, safeguards, approval/contract chain, and deletion controls."
+  },
+  {
+   "recommendation_id": "safeguard_9",
+   "action": "Identify additional technical, contractual, and organisational measures based on the transfer-specific risk assessment; do not rely on encryption labels alone.",
+   "triggering_issue": "Transit protection is unknown; the questionnaire does not establish whether connections use TLS or equivalent protection.",
+   "priority": "medium",
+   "reason": "The safeguard assessment identified this specific residual risk or evidence gap.",
+   "legal_reference": "GDPR Articles 44-46; EDPB Recommendations 01/2020",
+   "evidence_required": [
+    "Transfer-specific threat assessment",
+    "Supplementary-measure design and effectiveness evidence",
+    "Onward recipient and government-access analysis"
+   ],
+   "suggested_remediation": "Identify additional technical, contractual, and organisational measures based on the transfer-specific risk assessment; do not rely on encryption labels alone."
+  },
+  {
+   "recommendation_id": "safeguard_assess_pseudonymisation",
+   "action": "Assess whether pseudonymisation can reduce data exposure",
+   "triggering_issue": "The safeguards assessment reports that pseudonymisation status is unknown.",
+   "priority": "medium",
+   "reason": "Pseudonymisation may reduce linkability where additional identifying information is separately protected and the service can still perform its purpose.",
+   "legal_reference": "GDPR Articles 4(5) and 32(1)(a)",
+   "evidence_required": [
+    "Data-flow and identifier inventory",
+    "Pseudonymisation design and separation of additional information",
+    "Re-identification and service-function testing"
+   ],
+   "suggested_remediation": "Assess whether identifiers can be replaced before vendor access, keep re-identification information under separate control, and test that the service purpose remains achievable."
+  },
+  {
+   "recommendation_id": "risk_review_retention",
+   "action": "Review retention and deletion across the vendor chain",
+   "triggering_issue": "Risk assessment identifies an unbounded, long, or unassessed retention profile.",
+   "priority": "medium",
+   "reason": "A stated retention period or deletion capability needs a justified schedule and evidence that it is enforced across backups and subprocessors.",
+   "legal_reference": "GDPR Article 5(1)(a)-(f), Article 5(2)",
+   "evidence_required": [
+    "Retention schedule and justification",
+    "Deletion/return terms",
+    "Backup expiry and subprocessor deletion evidence"
+   ],
+   "suggested_remediation": "Set objective retention periods and deletion triggers; test deletion/return procedures and retain completion evidence."
+  },
+  {
+   "recommendation_id": "transfer_consider_alternative",
+   "action": "Consider whether EU/EEA-hosted or local processing can meet the purpose",
+   "triggering_issue": "A Chapter V transfer is indicated and its route or destination-specific access risk requires review.",
+   "priority": "medium",
+   "reason": "A local-processing option may reduce some access and transfer exposures, but does not automatically resolve remote access, onward transfers, or other GDPR requirements.",
+   "legal_reference": "GDPR Articles 44-46",
+   "evidence_required": [
+    "Service requirements and feasibility analysis",
+    "Data-flow/remote-access map",
+    "Comparison of onward access and security controls"
+   ],
+   "suggested_remediation": "Compare an EU/EEA or local deployment with the current design, including support access, subprocessors, backups, and onward transfers; select only if it meets the purpose and improves the evidenced risk profile."
+  },
+  {
+   "recommendation_id": "legal_article_5",
+   "action": "Document purpose compatibility and minimise the processing",
+   "triggering_issue": "GDPR Article 5(1)(a)-(f), Article 5(2): unknown. Storage limitation cannot be screened because no retention period or criterion was provided.",
+   "priority": "low",
+   "reason": "Assess whether the stated purposes, data fields, and any reported secondary use are compatible and necessary.",
+   "legal_reference": "GDPR Article 5(1)(a)-(f), Article 5(2)",
+   "evidence_required": [
+    "Retention period or criteria for determining it.",
+    "Categories of personal data processed."
+   ],
+   "suggested_remediation": "Record a purpose-by-purpose data map, remove unnecessary fields/categories, and document compatibility and transparency decisions."
+  },
+  {
+   "recommendation_id": "legal_article_6",
+   "action": "Identify and substantiate an Article 6 lawful basis",
+   "triggering_issue": "GDPR Article 6(1): unknown. No lawful basis is identified in the questionnaire. This is an information gap, not proof that processing has no lawful basis.",
+   "priority": "low",
+   "reason": "The questionnaire does not establish that an appropriate lawful basis and its conditions are documented for each purpose.",
+   "legal_reference": "GDPR Article 6(1)",
+   "evidence_required": [
+    "Identify the Article 6(1) lawful basis for each purpose.",
+    "Evidence that the basis's conditions are satisfied."
+   ],
+   "suggested_remediation": "Map each purpose to the selected Article 6(1) basis and retain evidence of its conditions, including necessity or balancing where relevant."
+  },
+  {
+   "recommendation_id": "legal_article_32",
+   "action": "Complete a risk-based security controls review",
+   "triggering_issue": "GDPR Article 32(1)-(4): unknown. Reported safeguards are not enough to determine whether the overall security level is appropriate to the risks under Article 32.",
+   "priority": "low",
+   "reason": "Reported security facts do not establish whether the full technical and organisational control set is appropriate to the processing risks.",
+   "legal_reference": "GDPR Article 32(1)-(4)",
+   "evidence_required": [
+    "Risk-based technical and organisational security assessment, including confidentiality, integrity, availability, resilience, restoration, and regular testing.",
+    "Access-control design and evidence of operation.",
+    "Security documentation or equivalent evidence for review."
+   ],
+   "suggested_remediation": "Review the threat model, access controls, encryption/key custody, resilience, restoration, testing, and evidence for the actual service architecture."
+  }
+ ],
+ "legal_references": [
+  {
+   "provision": "GDPR Article 5(1)(a)-(f), Article 5(2)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Personal data must be processed according to the principles, including purpose limitation, data minimisation, accuracy, storage limitation, integrity and confidentiality; the controller must be able to demonstrate compliance.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 6(1)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Processing must have at least one applicable Article 6(1) lawful basis; the basis must fit the actual processing and purpose.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 9(1)-(2)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Processing special-category data is prohibited unless an Article 9(2) condition applies, in addition to an Article 6 lawful basis.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 28(1)-(4)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "A controller must use processors providing sufficient guarantees; processing by a processor must be governed by a binding contract or legal act containing the required terms. Subprocessor conditions also apply.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 32(1)-(4)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Controllers and processors must implement technical and organisational measures appropriate to the risk, taking into account the specified contextual factors.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 35(1)-(4)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "A controller must carry out a DPIA before processing likely to result in high risk; Article 35(3) identifies cases where a DPIA is required, and supervisory authorities publish lists.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 44",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "A Chapter V transfer must comply with Chapter V and preserve the level of protection guaranteed by the GDPR.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 45(1)-(5)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "A transfer may rely on a Commission adequacy decision only within that decision's scope and while it remains in force.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 46(1)-(3)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Without an Article 45 decision, a transfer may proceed with appropriate safeguards and enforceable rights and effective remedies, using a mechanism in Article 46.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 47",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "BCRs must meet Article 47 requirements and be approved by the competent supervisory authority.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 48",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "A third-country court or administrative decision requiring transfer or disclosure is not by itself a basis for recognition or enforcement, without prejudice to other Chapter V grounds and applicable international agreements.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 49(1)-(6)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Article 49 derogations apply only under their stated conditions and are not a general substitute for an adequacy decision or safeguards.",
+   "source_version": "OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 3",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Territorial scope; exporter applicability and the recipient's separately reported territorial scope.",
+   "source_version": null
+  },
+  {
+   "provision": "EDPB Guidelines 05/2021 v2.0",
+   "source_url": "https://www.edpb.europa.eu/documents/guideline/guidelines-052021-on-the-interplay-between-the-application-of-article-3-and-the_en",
+   "relevance": "Three cumulative criteria used for this transfer screening.",
+   "source_version": null
+  },
+  {
+   "provision": "GDPR Article 45",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Adequacy-decision route; destination scope is looked up in the versioned knowledge base.",
+   "source_version": null
+  },
+  {
+   "provision": "GDPR Article 46",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Possible appropriate safeguards where no applicable Article 45 adequacy decision is relied upon.",
+   "source_version": null
+  },
+  {
+   "provision": "GDPR Article 32(1)-(2)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Risk-based technical and organisational measures; encryption and pseudonymisation are examples of measures where appropriate, not universal stand-alone guarantees.",
+   "source_version": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Articles 44-46",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Third-country transfers must use an applicable Chapter V route and preserve the required level of protection; technical measures require transfer-specific assessment.",
+   "source_version": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "EDPB Recommendations 01/2020, version 2.0",
+   "source_url": "https://www.edpb.europa.eu/documents/recommendation/recommendations-012020-on-measures-that-supplement-transfer-tools-to_en",
+   "relevance": "Supplementary measures should be assessed against the transfer context; encryption can be effective in scenarios where the importer cannot access data in the clear and key custody is protected.",
+   "source_version": "European Data Protection Board, final version adopted 18 June 2021"
+  },
+  {
+   "provision": "GDPR Article 4(5) and Recital 26",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Pseudonymised data remains identifiable using additional information; anonymisation depends on whether identification is reasonably likely in context.",
+   "source_version": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016"
+  },
+  {
+   "provision": "GDPR Article 5(1)(e) and Article 28(3)(g)",
+   "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+   "relevance": "Storage limitation and processor return/deletion obligations are relevant to retention and deletion planning.",
+   "source_version": "Regulation (EU) 2016/679, OJ L 119, 4 May 2016"
+  }
+ ],
+ "human_review_indicators": [
+  {
+   "category": "transfer",
+   "issue": "Resolve the contradiction between the reported adequacy decision and the knowledge base before relying on this transfer.",
+   "source": "transfer_analyzer"
+  },
+  {
+   "category": "transfer",
+   "issue": "Map each subprocessor to its legal entity, processing role, locations, remote access, and onward transfer mechanism.",
+   "source": "transfer_analyzer"
+  },
+  {
+   "category": "transfer",
+   "issue": "Confirm whether a transfer assessment is required and documented for the selected route; this analyzer does not determine sufficiency.",
+   "source": "transfer_analyzer"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 5(1)(a)-(f), Article 5(2): Data protection principles and accountability (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 6(1): Lawfulness of processing (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 9(1)-(2): Special-category data (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 28(1)-(4): Processor requirements (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 32(1)-(4): Security of processing (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 35(1)-(4): Data protection impact assessment (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 44: General principle for transfers (potential_risk)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 45(1)-(5): Transfers based on an adequacy decision (potential_risk)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 46(1)-(3): Transfers subject to appropriate safeguards (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal",
+   "issue": "GDPR Article 48: Transfers or disclosures not authorised by Union law (unknown)",
+   "source": "legal_rules"
+  },
+  {
+   "category": "legal_uncertainty",
+   "issue": "Legal uncertainty score is 44 (high).",
+   "source": "risk_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "Critical priority: Resolve the contradiction: an adequacy decision is claimed that the knowledge base does not support",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Establish and document the Chapter V transfer route",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Determine and document whether a Transfer Impact Assessment is required",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Identify and map subprocessors and onward transfers",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Complete and document a transfer-specific assessment of government access and the effectiveness of supplementary technical, contractual, and organisational measures.",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Review government-access exposure for each destination and recipient",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Collect the missing key facts before relying on the residual-risk result",
+   "source": "recommendation_engine"
+  },
+  {
+   "category": "recommendation",
+   "issue": "High priority: Escalate unresolved transfer and contract questions to a qualified reviewer",
+   "source": "recommendation_engine"
+  }
+ ],
+ "knowledge_base_versions": {
+  "transfer_rules": "2026-12-23",
+  "legal_rules": "2026-12-17",
+  "risk_factors": "2026-12-23"
+ },
+ "assessment_id": "eb8537a4-7837-40e6-859d-9a5a3e5077cb",
+ "questionnaire": {
+  "title": "Customer support outsourcing",
+  "organisation_name": "Example GmbH",
+  "organisation_country": "DE",
+  "organisation_role": "controller",
+  "exporter_country": "DE",
+  "destination_country": "IN",
+  "vendor_name": "Support Vendor Pvt Ltd",
+  "vendor_role": "processor",
+  "processing_purpose": "Customer support tickets",
+  "vendor_questionnaire": null,
+  "storage_locations": [],
+  "remote_access_locations": [],
+  "transfer_frequency": "unknown",
+  "transfer_mechanism": "adequacy_decision",
+  "adequacy_framework_coverage": null,
+  "transfer_impact_assessment_status": "unknown",
+  "data_subject_categories": [],
+  "personal_data_categories": [],
+  "special_category_data": "unknown",
+  "lawful_basis": null,
+  "retention_period": null,
+  "model_training": "unknown",
+  "other_secondary_purposes": "unknown",
+  "encryption_in_transit": "unknown",
+  "encryption_at_rest": "unknown",
+  "encryption_key_ownership": null,
+  "vendor_can_access_plaintext": "unknown",
+  "pseudonymisation": "unknown",
+  "access_controls": null,
+  "security_certifications": [],
+  "data_deletion_capabilities": null,
+  "evidence": {
+   "dpa": "unknown",
+   "scc_documentation": "unknown",
+   "vendor_privacy_policy": "unknown",
+   "subprocessor_list": "unknown",
+   "security_documentation": "unknown"
+  },
+  "transfer_mechanism_details": null,
+  "subprocessors": [
+   "Cloud Host Ltd"
+  ],
+  "notes": null,
+  "transfer_context": {
+   "exporter_subject_to_gdpr": "yes",
+   "personal_data_made_available": "yes",
+   "recipient_subject_to_gdpr_article_3": "unknown"
+  },
+  "legal_facts": {
+   "article_9_exception_applies": "unknown",
+   "article_28_contract_or_legal_act_in_place": "unknown",
+   "article_32_appropriate_measures_in_place": "unknown",
+   "article_35_dpia_required": "unknown",
+   "article_35_dpia_completed": "unknown",
+   "article_48_third_country_disclosure_demand": "unknown"
+  },
+  "safeguard_facts": {
+   "exporter_controls_encryption_keys": "unknown",
+   "processing_requires_plaintext": "unknown",
+   "anonymisation_claimed": "unknown",
+   "anonymisation_independently_validated": "unknown",
+   "subprocessor_can_access_plaintext": "unknown",
+   "third_country_government_access_assessed": "unknown",
+   "supplementary_measures_reviewed": "unknown",
+   "supplementary_measures": []
+  },
+  "risk_context": {
+   "data_sensitivity": "unknown",
+   "data_volume": "unknown",
+   "data_minimisation_opportunity": "unknown",
+   "retention_profile": "unknown",
+   "government_access_risk": "unknown",
+   "government_access_assessment_complete": "unknown"
+  }
+ },
+ "created_at": "2026-12-23T17:01:39.551311Z",
+ "updated_at": "2026-12-23T17:01:39.551311Z",
+ "status": "completed",
+ "message": "Assessment analysis completed. No GDPR compliance or transfer-validity determination has been made.",
+ "review_signal": "serious_issue",
+ "review_reasons": [
+  "1 critical action is open."
+ ]
+}

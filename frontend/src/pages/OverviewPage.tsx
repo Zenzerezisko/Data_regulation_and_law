@@ -1,34 +1,55 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, FilePlus2, Globe2, ShieldAlert, SquareActivity, UsersRound } from 'lucide-react';
-import { useAssessmentList } from '../hooks/useAssessments';
-import { EmptyState, ErrorState, Loading } from '../components/ui/States';
-import { PageHeading, SectionTitle, StatusPill } from '../components/ui/Status';
-import { formatDate, riskTone } from '../utils/display';
-import { TransferAtlas } from '../components/map/TransferAtlas';
+import { ArrowRight, FilePlus2 } from 'lucide-react';
+import { EmptyState, ErrorState } from '../components/ui/States';
+import { SignalBadge } from '../components/ui/Status';
+import { formatDate } from '../utils/display';
+import { CountryName } from '../hooks/useCountries';
+import { Globe } from '../components/globe/Globe';
+import { GlobeLegend } from '../components/globe/GlobeLegend';
+import { useGlobeRoutes } from '../components/globe/useGlobeRoutes';
+import { SIGNALS, SIGNAL_ORDER } from '../components/globe/signals';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function OverviewPage() {
-  const query = useAssessmentList(0, 100);
+  const { query, routes, illustrative, counts, summary } = useGlobeRoutes();
   const assessments = query.data?.items ?? [];
-  const countries = new Set(assessments.map((item) => item.vendor_country).filter(Boolean));
-  const vendors = new Set(assessments.map((item) => item.vendor_name));
-  const gaps: Array<[string, number | string, string, React.ElementType]> = [
-    ['Assessments', query.data?.total ?? '—', 'Saved assessment records', SquareActivity],
-    ['Vendors assessed', vendors.size || '—', 'Unique vendor names in fetched page', UsersRound],
-    ['Countries involved', countries.size || '—', 'Vendor country values in fetched page', Globe2],
-    ['Review indicators', '—', 'Not included in assessment list response', ShieldAlert],
-  ];
+  const total = query.data?.total ?? 0;
+  const scope = query.data && total > assessments.length ? ` (counts cover the latest ${assessments.length})` : '';
+  const sentence = total
+    ? `${plural(total, 'transfer assessment')} saved: ${counts.serious_issue ?? 0} with a serious issue, ${counts.unclear ?? 0} unclear, ${counts.transfer_indicated ?? 0} with a transfer indicated and no serious issue${scope}.`
+    : 'No assessments saved yet. Start one to see where your data goes and what needs a closer look.';
+
   return <>
-    <PageHeading eyebrow="Global intelligence · EU / EEA" title="Global Data Intelligence" description="Understand your international data flows. Assess regulatory exposure. Strengthen your safeguards." action={<Link className="button button-primary" to="/assessments/new"><FilePlus2 size={16} /> New assessment</Link>} />
-    {query.isLoading ? <Loading label="Loading assessment intelligence" /> : query.isError ? <ErrorState message={query.error.message} retry={() => void query.refetch()} /> : <>
-      <div className="metrics-grid">{gaps.map(([label, value, note, Icon]) => <div className="metric-panel" key={label}><div className="metric-top"><span>{label}</span><Icon size={16} /></div><strong>{value}</strong><small>{note}</small></div>)}</div>
-      <div className="overview-grid"><section className="panel map-panel"><div className="panel-heading"><div><span className="section-kicker">Live global view</span><h2>Transfer landscape</h2></div><Link className="subtle-link" to="/map">Explore map <ArrowUpRight size={14} /></Link></div><TransferAtlas /></section>
-        <section className="panel recent-panel"><div className="panel-heading"><div><span className="section-kicker">Workspace activity</span><h2>Recent assessments</h2></div><Link className="subtle-link" to="/assessments">View all <ArrowUpRight size={14} /></Link></div>
-          {assessments.length === 0 ? <EmptyState title="No assessments yet">Create an assessment to see vendor and transfer findings here.</EmptyState> : <div className="recent-list">{assessments.slice(0, 6).map((item) => <Link className="recent-row" to={`/assessments/${item.assessment_id}`} key={item.assessment_id}><span className="recent-mark"><Globe2 size={16} /></span><span className="recent-main"><strong>{item.vendor_name}</strong><small>{item.vendor_country || 'Country not provided'} · {formatDate(item.created_at)}</small></span><span className={`risk-dot risk-${riskTone(item.risk_categories.residual)}`} /><StatusPill value={item.transfer_status} /><ArrowUpRight size={14} className="muted-icon" /></Link>)}</div>}
-        </section>
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <p className="eyebrow">GDPR Chapter V · cross-border transfers</p>
+        <h1 id="hero-title">Where personal data leaves the EU, and what needs a second look.</h1>
+        <p className="hero-dek">{query.isLoading ? 'Loading your saved assessments…' : sentence}</p>
+        <div className="hero-actions">
+          <Link className="button button-primary" to="/assessments/new"><FilePlus2 size={16} /> New assessment</Link>
+          {total > 0 && <Link className="button button-quiet" to="/assessments">All assessments <ArrowRight size={15} /></Link>}
+        </div>
+        {query.isError ? <ErrorState message={query.error.message} retry={() => void query.refetch()} /> : !query.isLoading && <GlobeLegend counts={counts} illustrative={illustrative} />}
       </div>
-      <section className="panel lower-panel"><SectionTitle kicker="Assessment signals" title="Current review picture" trailing={<span className="data-source-note">Based on {query.data?.total ?? 0} saved records</span>} />
-        {assessments.length ? <div className="signals-grid"><div><span className="signal-number">{assessments.filter((a) => ['high', 'critical'].includes(a.risk_categories.residual)).length}</span><span className="signal-label">High or critical residual risk categories</span></div><div><span className="signal-number">{assessments.filter((a) => a.transfer_status === 'indeterminate').length}</span><span className="signal-label">Transfer assessments marked indeterminate</span></div><div><span className="signal-number">{assessments.filter((a) => a.transfer_status === 'transfer_indicated').length}</span><span className="signal-label">Assessments where transfer is indicated</span></div></div> : <EmptyState title="Metrics appear when assessments are available">Counts group fields returned by the API; they do not represent legal conclusions.</EmptyState>}
+      <div className="hero-globe"><Globe variant="hero" routes={routes} summary={summary} /></div>
+    </section>
+
+    {!query.isLoading && !query.isError && <div className="overview-columns">
+      <section aria-labelledby="recent-title">
+        <div className="section-title"><h2 id="recent-title">Latest assessments</h2>{total > 0 && <Link className="subtle-link" to="/assessments">View all <ArrowRight size={14} /></Link>}</div>
+        {assessments.length === 0 ? <EmptyState title="Nothing saved yet">Each assessment you save appears here and as a route on the globe.</EmptyState> : <ol className="ledger">
+          {assessments.slice(0, 6).map((item) => <li key={item.assessment_id}><Link to={`/assessments/${item.assessment_id}`}>
+            <span className="ledger-main"><strong>{item.vendor_name}</strong><span><CountryName value={item.exporter_country} /> to <CountryName value={item.destination_country} /> · {formatDate(item.created_at)}</span></span>
+            <SignalBadge signal={item.review_signal} />
+          </Link></li>)}
+        </ol>}
       </section>
-    </>}
+      <section aria-labelledby="signals-title">
+        <div className="section-title"><h2 id="signals-title">What the colours mean</h2></div>
+        <dl className="signal-key">{SIGNAL_ORDER.map((signal) => <div key={signal}><dt><SignalBadge signal={signal} /></dt><dd>{SIGNALS[signal].description}.</dd></div>)}</dl>
+        <p className="field-note">The grouping is worked out by the assessment service from each saved result. It is a screening aid, not a legal finding.</p>
+      </section>
+    </div>}
   </>;
 }

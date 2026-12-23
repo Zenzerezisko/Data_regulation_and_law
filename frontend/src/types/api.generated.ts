@@ -48,6 +48,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List accepted countries (ISO 3166-1) */
+        get: operations["list_countries_api_countries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -103,10 +120,6 @@ export interface components {
             /** Processing Purpose */
             processing_purpose: string;
             vendor_questionnaire?: components["schemas"]["VendorQuestionnaire"] | null;
-            /** Data Exporter Country */
-            data_exporter_country?: string | null;
-            /** Importer Country */
-            importer_country?: string | null;
             /** Storage Locations */
             storage_locations?: string[];
             /** Remote Access Locations */
@@ -116,8 +129,6 @@ export interface components {
             /** @default unknown */
             transfer_mechanism: components["schemas"]["TransferMechanism"];
             adequacy_framework_coverage?: components["schemas"]["KnowledgeStatus"] | null;
-            /** @default unknown */
-            scc_status: components["schemas"]["DocumentStatus"];
             /** @default unknown */
             transfer_impact_assessment_status: components["schemas"]["DocumentStatus"];
             /** Data Subject Categories */
@@ -133,8 +144,6 @@ export interface components {
             model_training: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
             other_secondary_purposes: components["schemas"]["KnowledgeStatus"];
-            /** @default unknown */
-            secondary_purposes: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
             encryption_in_transit: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
@@ -152,14 +161,10 @@ export interface components {
             /** Data Deletion Capabilities */
             data_deletion_capabilities?: string | null;
             evidence?: components["schemas"]["EvidenceQuestionnaire"];
-            /** @default unknown */
-            third_country_access: components["schemas"]["KnowledgeStatus"];
             /** Transfer Mechanism Details */
             transfer_mechanism_details?: string | null;
             /** Subprocessors */
             subprocessors?: string[];
-            /** Encryption Key Control */
-            encryption_key_control?: string | null;
             /** Notes */
             notes?: string | null;
             transfer_context?: components["schemas"]["TransferContext"];
@@ -221,6 +226,9 @@ export interface components {
              * @default Assessment analysis completed. No GDPR compliance or transfer-validity determination has been made.
              */
             message: string;
+            readonly review_signal: components["schemas"]["ReviewSignal"];
+            /** Review Reasons */
+            readonly review_reasons: string[];
         };
         /**
          * AssessmentSubmission
@@ -246,10 +254,6 @@ export interface components {
             /** Processing Purpose */
             processing_purpose: string;
             vendor_questionnaire?: components["schemas"]["VendorQuestionnaire"] | null;
-            /** Data Exporter Country */
-            data_exporter_country?: string | null;
-            /** Importer Country */
-            importer_country?: string | null;
             /** Storage Locations */
             storage_locations?: string[];
             /** Remote Access Locations */
@@ -259,8 +263,6 @@ export interface components {
             /** @default unknown */
             transfer_mechanism: components["schemas"]["TransferMechanism"];
             adequacy_framework_coverage?: components["schemas"]["KnowledgeStatus"] | null;
-            /** @default unknown */
-            scc_status: components["schemas"]["DocumentStatus"];
             /** @default unknown */
             transfer_impact_assessment_status: components["schemas"]["DocumentStatus"];
             /** Data Subject Categories */
@@ -276,8 +278,6 @@ export interface components {
             model_training: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
             other_secondary_purposes: components["schemas"]["KnowledgeStatus"];
-            /** @default unknown */
-            secondary_purposes: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
             encryption_in_transit: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
@@ -295,14 +295,10 @@ export interface components {
             /** Data Deletion Capabilities */
             data_deletion_capabilities?: string | null;
             evidence?: components["schemas"]["EvidenceQuestionnaire"];
-            /** @default unknown */
-            third_country_access: components["schemas"]["KnowledgeStatus"];
             /** Transfer Mechanism Details */
             transfer_mechanism_details?: string | null;
             /** Subprocessors */
             subprocessors?: string[];
-            /** Encryption Key Control */
-            encryption_key_control?: string | null;
             /** Notes */
             notes?: string | null;
             transfer_context?: components["schemas"]["TransferContext"];
@@ -340,6 +336,11 @@ export interface components {
             risk_categories: {
                 [key: string]: components["schemas"]["RiskCategory"];
             };
+            /** Exporter Country */
+            exporter_country?: string | null;
+            /** Destination Country */
+            destination_country?: string | null;
+            review_signal: components["schemas"]["ReviewSignal"];
         };
         /** CandidateMechanism */
         CandidateMechanism: {
@@ -360,6 +361,37 @@ export interface components {
             points: number;
             /** Explanation */
             explanation: string;
+        };
+        /** CountryListResponse */
+        CountryListResponse: {
+            /** Countries */
+            countries: components["schemas"]["CountryOption"][];
+            /** Transfer Rules Version */
+            transfer_rules_version: string;
+            /**
+             * Note
+             * @default EU/EEA and adequacy values come from the versioned transfer-rules knowledge base. No listed adequacy decision only means none is recorded there; verify against current Commission records.
+             */
+            note: string;
+        };
+        /** CountryOption */
+        CountryOption: {
+            /** Code */
+            code: string;
+            /** Alpha3 */
+            alpha3: string;
+            /** Numeric */
+            numeric: string;
+            /** Name */
+            name: string;
+            /** Aliases */
+            aliases: string[];
+            /** Eu Eea */
+            eu_eea: boolean;
+            /** Adequacy Scope */
+            adequacy_scope: string | null;
+            /** Adequacy Reference */
+            adequacy_reference: string | null;
         };
         /**
          * DataSensitivity
@@ -452,6 +484,8 @@ export interface components {
             article_35_dpia_required: components["schemas"]["KnowledgeStatus"];
             /** @default unknown */
             article_35_dpia_completed: components["schemas"]["KnowledgeStatus"];
+            /** @default unknown */
+            article_48_third_country_disclosure_demand: components["schemas"]["KnowledgeStatus"];
         };
         /**
          * LegalFinding
@@ -521,10 +555,15 @@ export interface components {
          */
         RetentionProfile: "unknown" | "justified" | "defined_but_long" | "indefinite_or_unbounded";
         /**
+         * ReviewSignal
+         * @enum {string}
+         */
+        ReviewSignal: "serious_issue" | "unclear" | "transfer_indicated" | "no_transfer_indicated";
+        /**
          * RiskCategory
          * @enum {string}
          */
-        RiskCategory: "low" | "medium" | "high" | "critical";
+        RiskCategory: "low" | "medium" | "high" | "critical" | "insufficient_information";
         /**
          * RiskContext
          * @description Optional assessment inputs absent from the core questionnaire.
@@ -553,6 +592,8 @@ export interface components {
             category: components["schemas"]["RiskCategory"];
             /** Factors */
             factors: components["schemas"]["ContributingFactor"][];
+            /** Missing Key Facts */
+            missing_key_facts?: string[];
         };
         /**
          * SafeguardFacts
@@ -606,6 +647,11 @@ export interface components {
             status: components["schemas"]["TransferStatus"];
             /** Destination Country */
             destination_country: string | null;
+            /** Destination Country Code */
+            destination_country_code?: string | null;
+            /** Mechanism Conflict */
+            mechanism_conflict?: string | null;
+            transfer_mechanism?: components["schemas"]["TransferMechanism"] | null;
             exporter_role: components["schemas"]["GDPRRole"];
             importer_role: components["schemas"]["GDPRRole"];
             recipient_subject_to_gdpr_article_3: components["schemas"]["KnowledgeStatus"];
@@ -841,6 +887,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_countries_api_countries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryListResponse"];
                 };
             };
         };

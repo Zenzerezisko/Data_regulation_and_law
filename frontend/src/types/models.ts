@@ -18,3 +18,5 @@ export type DocumentStatus = Schemas['DocumentStatus'];
 
 export type ValidationIssue = { loc: Array<string | number>; msg: string; type: string };
 export type ApiError = { message: string; status?: number; fieldErrors?: Record<string, string>; details?: unknown };
+export type Country = Schemas['CountryOption'];
+export type CountryList = Schemas['CountryListResponse'];

@@ -5,7 +5,8 @@ from typing import Dict, Iterable, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict
 
-from app.services.legal_rules import FindingStatus, LegalFinding, LegalRulesResult
+from app.schemas.assessment import TransferMechanism
+from app.services.legal_rules import NO_MECHANISM_WARNING, FindingStatus, LegalFinding, LegalRulesResult
 from app.services.risk_engine import RiskAssessmentResult, RiskCategory
 from app.services.safeguards_analyzer import SafeguardsAssessment
 from app.services.transfer_analyzer import (
@@ -20,6 +21,20 @@ class RecommendationPriority(str, Enum):
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
+
+
+PRIORITY_RANK = {
+    RecommendationPriority.CRITICAL.value: 0,
+    RecommendationPriority.HIGH.value: 1,
+    RecommendationPriority.MEDIUM.value: 2,
+    RecommendationPriority.LOW.value: 3,
+}
+
+
+def sort_by_priority(items: List, priority_of) -> List:
+    """Critical first. Python's sort is stable, so equal priorities keep their order."""
+
+    return sorted(items, key=lambda item: PRIORITY_RANK.get(priority_of(item), len(PRIORITY_RANK)))
 
 
 class Recommendation(BaseModel):
@@ -54,7 +69,7 @@ def _priority(finding: LegalFinding) -> RecommendationPriority:
     if finding.status is FindingStatus.CONFIRMED_ISSUE:
         return RecommendationPriority.CRITICAL if finding.rule_id in {"article_9", "article_44", "article_46"} else RecommendationPriority.HIGH
     if finding.status is FindingStatus.POTENTIAL_RISK:
-        return RecommendationPriority.HIGH if finding.rule_id in {"article_28", "article_32", "article_35", "article_44", "article_46", "article_49"} else RecommendationPriority.MEDIUM
+        return RecommendationPriority.HIGH if finding.rule_id in {"article_28", "article_32", "article_35", "article_44", "article_46", "article_48", "article_49"} else RecommendationPriority.MEDIUM
     return RecommendationPriority.MEDIUM if finding.rule_id in {"article_9", "article_28", "article_35", "article_44", "article_45", "article_46"} else RecommendationPriority.LOW
 
 
@@ -174,6 +189,10 @@ def generate_recommendations(
         finding = _finding(legal_findings, rule_id)
         if finding is None or finding.status is FindingStatus.NO_ISSUE_IDENTIFIED:
             continue
+        if rule_id == "article_48" and finding.status is FindingStatus.UNKNOWN:
+            # Only an actually reported demand needs action; otherwise this
+            # recommendation appeared on every assessment as noise.
+            continue
         if rule_id == "article_45" and transfer_assessment is not None and transfer_assessment.status is TransferStatus.TRANSFER_INDICATED:
             # The transfer-specific adequacy action below has better scope evidence.
             continue
@@ -206,6 +225,46 @@ def generate_recommendations(
                 evidence_required=[item for item in finding.missing_evidence if "subprocessor" in item.casefold()],
                 suggested_remediation="Obtain the current list, confirm the authorisation approach, and review flow-down terms and access for each subprocessor.",
             )
+
+    if (
+        transfer_assessment
+        and transfer_assessment.status is TransferStatus.TRANSFER_INDICATED
+        and transfer_assessment.transfer_mechanism is TransferMechanism.NONE_IDENTIFIED
+    ):
+        _append(
+            result, seen,
+            recommendation_id="transfer_no_mechanism_identified",
+            action="Do not proceed until a valid transfer mechanism is in place: no transfer mechanism has been identified",
+            triggering_issue=f"A Chapter V transfer is indicated to {transfer_assessment.destination_country or 'a third country'} and the questionnaire reports no transfer mechanism.",
+            priority=RecommendationPriority.CRITICAL,
+            reason=NO_MECHANISM_WARNING,
+            legal_reference="GDPR Article 44",
+            evidence_required=[
+                "An applicable Article 45 adequacy decision, or",
+                "An Article 46 safeguard (e.g. executed SCCs) with any required transfer assessment, or",
+                "A specific Article 49 derogation whose conditions are met",
+            ],
+            suggested_remediation="Confirm with the vendor and a qualified privacy lawyer which Chapter V mechanism applies, put it in place and document it, then re-run this assessment.",
+        )
+
+    # A claimed adequacy route the knowledge base does not support is the most
+    # urgent transfer issue: the arrangement may rest on a mechanism that does not exist.
+    if transfer_assessment and transfer_assessment.mechanism_conflict and transfer_assessment.status is not TransferStatus.NO_TRANSFER_INDICATED:
+        _append(
+            result, seen,
+            recommendation_id="transfer_adequacy_claim_conflict",
+            action="Resolve the contradiction: an adequacy decision is claimed that the knowledge base does not support",
+            triggering_issue=transfer_assessment.mechanism_conflict,
+            priority=RecommendationPriority.CRITICAL,
+            reason="If no applicable adequacy decision exists, the transfer has no identified Chapter V mechanism. This tool cannot decide which side is right; a qualified reviewer must.",
+            legal_reference="GDPR Articles 44, 45 and 46",
+            evidence_required=[
+                "The specific Commission adequacy decision relied on, and its scope",
+                "Evidence that the recipient and transfer fall within that scope",
+                "If none applies: the Article 46 safeguard or Article 49 derogation actually used",
+            ],
+            suggested_remediation="Check the current Commission adequacy list. If no decision covers this transfer, correct the mechanism answer and put a valid mechanism in place before relying on the transfer.",
+        )
 
     # Transfer analyzer issues can independently trigger fact-gathering actions.
     if transfer_assessment and transfer_assessment.status is TransferStatus.INDETERMINATE:
@@ -385,6 +444,16 @@ def generate_recommendations(
                 legal_reference="GDPR Articles 44-46; EDPB Recommendations 01/2020",
                 evidence_required=["Destination-specific legal assessment", "Vendor access and demand-response information", "Key custody and plaintext architecture", "Effectiveness evidence for supplementary measures"],
                 suggested_remediation="Document the relevant legal and technical analysis with qualified counsel; add effective supplementary measures or redesign the flow where necessary.")
+        if risk_assessment.residual_risk.category is RiskCategory.INSUFFICIENT_INFORMATION:
+            _append(result, seen,
+                recommendation_id="risk_collect_key_facts",
+                action="Collect the missing key facts before relying on the residual-risk result",
+                triggering_issue=f"{len(risk_assessment.residual_risk.missing_key_facts)} key facts are unknown, so residual risk is reported as insufficient information rather than low.",
+                priority=RecommendationPriority.HIGH,
+                reason="A residual score built mostly from unknown answers would look reassuring without being supported by facts.",
+                legal_reference=None,
+                evidence_required=risk_assessment.residual_risk.missing_key_facts,
+                suggested_remediation="Answer each listed question with the vendor and the business owner, then re-run the assessment.")
         if risk_assessment.residual_risk.category in {RiskCategory.HIGH, RiskCategory.CRITICAL}:
             _append(result, seen,
                 recommendation_id="risk_high_residual_review",
@@ -442,7 +511,7 @@ def generate_recommendations(
                 evidence_required=["Service requirements and feasibility analysis", "Data-flow/remote-access map", "Comparison of onward access and security controls"],
                 suggested_remediation="Compare an EU/EEA or local deployment with the current design, including support access, subprocessors, backups, and onward transfers; select only if it meets the purpose and improves the evidenced risk profile.")
 
-    return RecommendationResult(recommendations=result)
+    return RecommendationResult(recommendations=sort_by_priority(result, lambda r: r.priority.value))
 
 
 def _safeguard_terms(recommendation: str) -> tuple[str, ...]:

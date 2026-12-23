@@ -38,6 +38,7 @@ class AssessmentService:
             context=risk_context,
             transfer_assessment=transfer_result,
             safeguard_facts=safeguard_facts,
+            transfer_context=transfer_context,
         )
         recommendation_result = generate_recommendations(
             legal_findings=legal_result,
@@ -52,7 +53,7 @@ class AssessmentService:
             legal_entity=vendor.legal_entity if vendor else None,
             country_of_establishment=(
                 vendor.country_of_establishment if vendor and vendor.country_of_establishment
-                else assessment.importer_country or assessment.destination_country
+                else assessment.destination_country
             ),
             gdpr_role=(
                 vendor.gdpr_role if vendor and vendor.gdpr_role is not GDPRRole.UNKNOWN

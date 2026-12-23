@@ -1,0 +1,5 @@
+# Test and development tools. Install with: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8.0,<10.0
+# Starlette's TestClient now uses httpx2 (plain httpx is deprecated there).
+httpx2>=2.18,<3.0

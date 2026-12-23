@@ -10,28 +10,6 @@ from uuid import UUID
 from app.api.assessments import _assessment_store
 from app.main import app
 
-@pytest.fixture()
-def client(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path / 'assessments-test.db'}", connect_args={"check_same_thread": False})
-    Base.metadata.create_all(engine)
-    test_sessions = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-
-    def override_get_db():
-        session = test_sessions()
-        try:
-            yield session
-        finally:
-            session.close()
-
-    from app.database.db import get_db
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
-    Base.metadata.drop_all(engine)
-    engine.dispose()
-
-
 def valid_assessment(**updates) -> dict:
     payload = {
         "title": "EU support data",
@@ -192,9 +170,11 @@ def test_unknown_optional_information_survives_round_trip(client) -> None:
 
     saved = client.get(f"/api/assessments/{created['assessment_id']}").json()
 
-    # The display model falls back to the separately supplied importer country.
-    assert saved["vendor_details"]["country_of_establishment"] == "United States"
-    assert saved["transfer_analysis"]["destination_country"] == "United States"
+    # The display model falls back to the separately supplied importer country,
+    # which new submissions store as an ISO 3166-1 code.
+    assert saved["vendor_details"]["country_of_establishment"] == "US"
+    assert saved["transfer_analysis"]["destination_country"] == "US"
+    assert saved["transfer_analysis"]["destination_country_code"] == "US"
     assert saved["questionnaire"]["vendor_questionnaire"]["country_of_establishment"] is None
     assert saved["questionnaire"]["encryption_key_ownership"] is None
 

@@ -10,12 +10,12 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.assessment import AssessmentCreate, DocumentStatus, TransferMechanism
 from app.schemas.vendor import KnowledgeStatus
 from app.services.safeguards_analyzer import SafeguardFacts, SafeguardStatus, assess_safeguards
-from app.services.transfer_analyzer import AdequacyStatus, TransferAssessmentResult, TransferStatus
+from app.services.transfer_analyzer import AdequacyStatus, TransferAssessmentResult, TransferContext, TransferStatus
 
 DEFAULT_RISK_FACTORS_PATH = Path(__file__).resolve().parents[1] / "knowledge_base" / "risk_factors.json"
 
@@ -25,6 +25,9 @@ class RiskCategory(str, Enum):
     MEDIUM = "medium"
     HIGH = "high"
     CRITICAL = "critical"
+    # Used only for residual risk: too many key facts are unknown to give a
+    # meaningful low/medium category. Known high/critical exposure still wins.
+    INSUFFICIENT_INFORMATION = "insufficient_information"
 
 
 class DataSensitivity(str, Enum):
@@ -90,6 +93,8 @@ class RiskScore(BaseModel):
     score: int
     category: RiskCategory
     factors: List[ContributingFactor]
+    # Defaults keep previously saved assessments (which lack this field) loadable.
+    missing_key_facts: List[str] = Field(default_factory=list)
 
 
 class DestinationContext(BaseModel):
@@ -188,6 +193,47 @@ def _document_status(assessment: AssessmentCreate, name: str) -> DocumentStatus:
     return value
 
 
+DEFAULT_MINIMUM_UNKNOWN_KEY_FACTS = 3
+
+
+def _missing_key_facts(
+    assessment: AssessmentCreate,
+    context: RiskContext,
+    transfer: Optional[TransferAssessmentResult],
+    transfer_context: Optional[TransferContext],
+) -> List[str]:
+    """Return the key facts that are still unknown, in plain language.
+
+    These seven facts decide whether a residual-risk category is meaningful.
+    Without them, a score of 0 only means "nothing was reported", not "low".
+    """
+
+    transfer_context = transfer_context or TransferContext()
+    missing: List[str] = []
+    if transfer_context.exporter_subject_to_gdpr is KnowledgeStatus.UNKNOWN:
+        missing.append("Whether the exporter is subject to the GDPR for this processing.")
+    if transfer_context.personal_data_made_available is KnowledgeStatus.UNKNOWN:
+        missing.append("Whether personal data is disclosed or made available to the vendor.")
+    if transfer is None or not _destination_recognised(transfer):
+        missing.append("A recognised destination country for the vendor.")
+    if assessment.transfer_mechanism is TransferMechanism.UNKNOWN:
+        missing.append("The transfer mechanism relied on.")
+    if (
+        context.data_sensitivity is DataSensitivity.UNKNOWN
+        and assessment.special_category_data is KnowledgeStatus.UNKNOWN
+    ):
+        missing.append("How sensitive the data is, including whether special-category data is involved.")
+    if assessment.vendor_can_access_plaintext is KnowledgeStatus.UNKNOWN:
+        missing.append("Whether the vendor can read the data in plain (unencrypted) form.")
+    if KnowledgeStatus.UNKNOWN in {assessment.encryption_in_transit, assessment.encryption_at_rest}:
+        missing.append("Whether data is encrypted in transit and at rest.")
+    return missing
+
+
+def _destination_recognised(transfer: TransferAssessmentResult) -> bool:
+    return transfer.destination_country_code is not None
+
+
 def _transfer_route_factor(
     transfer: Optional[TransferAssessmentResult], config: Dict[str, Any]
 ) -> ContributingFactor:
@@ -210,6 +256,7 @@ def assess_risk(
     transfer_assessment: Optional[TransferAssessmentResult] = None,
     safeguard_facts: Optional[SafeguardFacts] = None,
     risk_factors_path: Union[str, Path] = DEFAULT_RISK_FACTORS_PATH,
+    transfer_context: Optional[TransferContext] = None,
 ) -> RiskAssessmentResult:
     """Calculate transparent inherent, residual, and legal-uncertainty scores.
 
@@ -274,7 +321,7 @@ def assess_risk(
     inherent_factors.append(_transfer_route_factor(transfer_assessment, config))
     destination = (
         transfer_assessment.destination_country if transfer_assessment and transfer_assessment.destination_country
-        else assessment.importer_country or assessment.destination_country
+        else assessment.destination_country
     )
     locations = list(dict.fromkeys([
         *([destination] if destination else []), *assessment.storage_locations, *assessment.remote_access_locations,
@@ -367,6 +414,17 @@ def assess_risk(
                 item.explanation += f" Mitigation credits are capped at {max_credit} points by model configuration."
                 excess -= reduction
     residual_score = _sum_factors(residual_factors, config)
+    missing_key_facts = _missing_key_facts(assessment, context, transfer_assessment, transfer_context)
+    threshold = config.get("key_facts_policy", {}).get(
+        "minimum_unknown_key_facts_for_insufficient_information", DEFAULT_MINIMUM_UNKNOWN_KEY_FACTS
+    )
+    residual_score.missing_key_facts = missing_key_facts
+    if (
+        len(missing_key_facts) >= threshold
+        and residual_score.category not in {RiskCategory.HIGH, RiskCategory.CRITICAL}
+    ):
+        # A low or medium total built mostly from unknowns is not a real result.
+        residual_score.category = RiskCategory.INSUFFICIENT_INFORMATION
 
     legal_cfg = config["legal_uncertainty"]
     legal_factors: List[ContributingFactor] = []
@@ -382,6 +440,8 @@ def assess_risk(
         mechanism = assessment.transfer_mechanism
         if mechanism.value == "unknown":
             add_legal("transfer_mechanism", "Transfer mechanism", legal_cfg["mechanism_unknown"], "A transfer is indicated, but the mechanism is unknown.")
+        elif transfer_assessment.mechanism_conflict:
+            add_legal("adequacy_claim_conflict", "Adequacy claim not supported", legal_cfg["adequacy_claim_without_identified_decision"], "An adequacy decision is claimed but the knowledge base does not support it for this destination; this scores at least as high as reporting no mechanism.")
         elif mechanism.value == "none_identified":
             add_legal("transfer_mechanism", "Transfer mechanism", legal_cfg["mechanism_none_identified"], "A transfer is indicated and no mechanism is identified in the questionnaire; this is uncertainty, not a legal finding.")
         else:
@@ -393,13 +453,15 @@ def assess_risk(
             add_legal("adequacy_scope", "Adequacy scope", legal_cfg["conditional_adequacy_scope"], "Adequacy coverage is conditional and recipient eligibility requires verification.")
         elif transfer_assessment.adequacy_coverage is AdequacyStatus.COUNTRYWIDE_DECISION_IDENTIFIED:
             add_legal("adequacy_scope", "Adequacy scope", legal_cfg["adequacy_decision_scope_review"], "An adequacy decision is identified; current applicability and scope still require review.")
-        if mechanism.value == "standard_contractual_clauses" and assessment.scc_status is not DocumentStatus.AVAILABLE:
+        if mechanism.value == "standard_contractual_clauses" and _document_status(assessment, "scc_documentation") is not DocumentStatus.AVAILABLE:
             add_legal("scc_documentation", "SCC documentation", legal_cfg["scc_documentation_missing_or_unknown"], "SCC route is reported but supporting documentation is not reported as available.")
         if mechanism.value == "standard_contractual_clauses" and assessment.transfer_impact_assessment_status is not DocumentStatus.AVAILABLE:
             add_legal("transfer_impact_assessment", "Transfer impact assessment", legal_cfg["tia_missing_or_unknown"], "A transfer assessment is not reported as available; the engine does not decide when one is legally required.")
     if transfer_assessment is None or transfer_assessment.status is TransferStatus.INDETERMINATE:
         if assessment.transfer_mechanism.value == "unknown":
             add_legal("transfer_mechanism", "Transfer mechanism", legal_cfg["mechanism_unknown"], "The mechanism field is unknown; no validity conclusion is drawn.")
+        elif transfer_assessment is not None and transfer_assessment.mechanism_conflict:
+            add_legal("adequacy_claim_conflict", "Adequacy claim not supported", legal_cfg["adequacy_claim_without_identified_decision"], "An adequacy decision is claimed but the knowledge base does not support it for this destination.")
 
     for field, factor_id, label, config_key in (
         ("dpa", "dpa_evidence", "Processor contract evidence", "dpa_missing_or_unknown"),
@@ -447,6 +509,8 @@ def assess_risk(
         "Use the factor explanations to prioritise evidence collection and risk treatment; do not interpret a score as a GDPR compliance result.",
         "Document data sensitivity, approximate volume, purpose-specific minimisation opportunities, and the basis for retention.",
     ]
+    if residual_score.category is RiskCategory.INSUFFICIENT_INFORMATION:
+        recommendations.append("Collect the missing key facts before relying on any residual-risk result: " + " ".join(missing_key_facts))
     if residual_score.category in {RiskCategory.HIGH, RiskCategory.CRITICAL}:
         recommendations.append("Prioritise a documented threat model and technical review of plaintext access, key custody, privileged access, and subprocessor paths.")
     if legal_score.category in {RiskCategory.HIGH, RiskCategory.CRITICAL}:
@@ -465,6 +529,8 @@ def assess_risk(
         "Reported controls, certifications, transfer mechanisms, and adequacy coverage are not independently validated.",
         "Legal permissibility is assessed separately by the transfer analyzer and legal rules engine; these risk scores do not override those outputs.",
     ]
+    if config.get("weights_disclaimer"):
+        limitations.insert(0, config["weights_disclaimer"])
     if safeguards.status is SafeguardStatus.INSUFFICIENT_INFORMATION:
         limitations.extend(safeguards.residual_risks[:5])
 

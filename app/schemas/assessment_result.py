@@ -4,12 +4,13 @@ from datetime import datetime
 from typing import Dict, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from app.schemas.assessment import AssessmentCreate
 from app.schemas.vendor import GDPRRole, KnowledgeStatus
 from app.services.legal_rules import LegalFinding
 from app.services.recommendation_engine import Recommendation
+from app.services.review_signal import ReviewSignal, review_reasons, review_signal
 from app.services.legal_rules import LegalFacts
 from app.services.risk_engine import RiskCategory, RiskContext, RiskScore
 from app.services.safeguards_analyzer import SafeguardFacts, SafeguardsAssessment
@@ -65,6 +66,16 @@ class AssessmentAnalysis(BaseModel):
     human_review_indicators: List[HumanReviewIndicator]
     knowledge_base_versions: Dict[str, str]
 
+    @computed_field  # derived from stored results, so older saved records get it too
+    @property
+    def review_signal(self) -> ReviewSignal:
+        return review_signal(self.transfer_status, self.risk_categories, self.recommendations)
+
+    @computed_field
+    @property
+    def review_reasons(self) -> List[str]:
+        return review_reasons(self.transfer_status, self.risk_categories, self.recommendations)
+
 
 class AssessmentResponse(AssessmentAnalysis):
     assessment_id: UUID
@@ -85,6 +96,9 @@ class AssessmentSummary(BaseModel):
     status: str
     transfer_status: TransferStatus
     risk_categories: Dict[str, RiskCategory]
+    exporter_country: Optional[str] = None
+    destination_country: Optional[str] = None
+    review_signal: ReviewSignal
 
 
 class AssessmentListResponse(BaseModel):

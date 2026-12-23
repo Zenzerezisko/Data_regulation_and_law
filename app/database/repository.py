@@ -8,10 +8,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database.models import AssessmentRecord, OrganisationRecord, VendorRecord
+from app.services.recommendation_engine import sort_by_priority
 from app.schemas.assessment_result import (
     AssessmentListResponse, AssessmentResponse, AssessmentSummary,
 )
 from typing import TYPE_CHECKING
+from app.services.review_signal import review_signal, route_countries
 if TYPE_CHECKING:
     from app.api.assessments import AssessmentSubmission
 
@@ -84,9 +86,18 @@ def list_assessments(session: Session, skip: int, limit: int) -> AssessmentListR
             updated_at=r.updated_at, status=r.status,
             transfer_status=r.transfer_analysis_json["status"],
             risk_categories=r.risk_scores_json["risk_categories"],
+            **_route_and_signal(r),
         ) for r in records],
         total=total, skip=skip, limit=limit,
     )
+
+
+def _route_and_signal(record: AssessmentRecord) -> dict:
+    exporter, destination = route_countries(record.questionnaire_json, record.transfer_analysis_json)
+    signal = review_signal(
+        record.transfer_analysis_json["status"], record.risk_scores_json["risk_categories"], record.recommendations_json
+    )
+    return {"exporter_country": exporter, "destination_country": destination, "review_signal": signal}
 
 
 def _response_from_record(record: AssessmentRecord) -> AssessmentResponse:
@@ -105,7 +116,9 @@ def _response_from_record(record: AssessmentRecord) -> AssessmentResponse:
         transfer_status=record.transfer_analysis_json["status"],
         transfer_analysis=record.transfer_analysis_json, legal_findings=record.legal_findings_json,
         safeguards=record.safeguards_json, missing_evidence=record.evidence_gaps_json,
-        recommendations=record.recommendations_json, legal_references=record.legal_references_json,
+        # Sorted for display only; the stored snapshot is left unchanged.
+        recommendations=sort_by_priority(record.recommendations_json, lambda r: r.get("priority")),
+        legal_references=record.legal_references_json,
         human_review_indicators=record.human_review_json,
         knowledge_base_versions=record.knowledge_base_versions_json, **risk,
     )

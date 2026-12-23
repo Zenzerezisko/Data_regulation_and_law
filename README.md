@@ -1,165 +1,159 @@
 # Cross-Border Data Transfer Assessment Tool
 
-Decision-support software for documenting GDPR, international transfer, vendor safeguards, and risk-screening facts. It is not legal advice or an automated compliance certification system.
+A decision-support tool for screening international transfers of personal data under GDPR Chapter V. You describe a vendor relationship. The tool says whether a transfer is indicated, which facts and documents are missing, how exposed the arrangement looks, and what to do first.
 
-## Assessment API
+It is not legal advice and it does not certify compliance. Every result says so, and every score shows the points behind it.
 
-- `app/api/assessments.py` validates requests, runs the assessment service, persists results, and handles HTTP errors.
-- `app/database/db.py` configures the SQLAlchemy engine and session dependency; `app/database/models.py` stores assessment, organisation, and vendor records; `app/database/repository.py` maps persisted records to API responses.
-- `app/services/assessment_service.py` orchestrates transfer analysis, GDPR rule screening, safeguards analysis, risk scoring, and recommendations.
-- `app/schemas/assessment_result.py` defines the structured API result.
-- `app/main.py` configures the FastAPI application. Root `main.py` supports `uvicorn main:app`.
+![Overview: a slowly turning globe with one route per saved assessment](docs/screenshots/desk-overview.png)
 
-### Endpoints
+## The problem
 
-- `POST /api/assessments` validates the questionnaire and runs all assessment modules. Optional `transfer_context`, `legal_facts`, `safeguard_facts`, and `risk_context` fields provide facts not captured in the base questionnaire. Unknowns default to unknown and remain visible in the analysis.
-- `GET /api/assessments/{assessment_id}` returns the saved questionnaire and complete analysis result.
-- `GET /api/assessments?skip=0&limit=20` lists assessments newest first, with a total count. `limit` is capped at 100.
-- The previous `/api/v1/assessments` POST path remains as a compatibility alias.
+Before personal data leaves the EU/EEA, an organisation has to work out:
 
-Results are persisted in a local SQLite database by default and survive service restarts. Set `DATABASE_URL` to use PostgreSQL, for example `postgresql+psycopg://user:password@localhost:5432/assessments`. SQLAlchemy creates missing tables on first database use; production schema changes should be managed with migrations.
+1. whether a Chapter V "transfer" happens at all (the EDPB's three criteria);
+2. which mechanism covers it (an adequacy decision, or Article 46 safeguards such as SCCs);
+3. what risk remains after the vendor's safeguards.
 
-### Run
+In practice these answers live in spreadsheets, emails and vendor questionnaires. Unknowns get filled in with optimistic guesses, and nobody can say why one vendor was rated "medium" and another "high".
+
+This tool keeps unknowns visible as unknowns. It separates the legal question from the risk question, and explains every number.
+
+## Who it is for
+
+- **Privacy and data-governance teams** triaging a backlog of vendor transfers: which ones need a lawyer now, and which only need a missing document.
+- **DPOs and reviewers** who need a consistent first pass they can check line by line.
+- **Procurement and security colleagues** who need to know what evidence to request from a vendor.
+
+## Screenshots
+
+| Results page: the answer first | New assessment: the globe turns to your route |
+|---|---|
+| ![Results page leading with "Serious issue found", the reason, and the first three actions](docs/screenshots/desk-result.png) | ![Assessment form with a small globe showing Germany to India](docs/screenshots/desk-new.png) |
+
+| Transfer map | Register | Phone |
+|---|---|---|
+| ![Flat zoomable map with routes coloured by review signal](docs/screenshots/desk-map.png) | ![Assessment register with route and review signal columns](docs/screenshots/desk-assessments.png) | ![Overview on a 390px-wide phone](docs/screenshots/phone-overview.png) |
+
+The screenshots use made-up demo vendors.
+
+## How it works
+
+All legal and risk logic runs in Python (`app/services/`). The React frontend only displays what the API returns.
+
+| Step | Module | What it decides |
+|---|---|---|
+| Countries | `countries.py`, `knowledge_base/countries.json` | Turns "Deutschland", "DE" or "Germany" into one ISO code. Unrecognised names are flagged, never guessed. |
+| Transfer | `transfer_analyzer.py`, `knowledge_base/transfer_rules.json` | Checks the EDPB's three cumulative criteria. One explicit "no" rules out a transfer. An unknown makes the result **indeterminate**. Also checks adequacy coverage and whether the claimed mechanism contradicts the knowledge base. |
+| Legal rules | `legal_rules.py` | Screens GDPR provisions (Articles 6, 9, 28, 35, 44–49, …) as *no issue identified*, *potential risk* or *unknown*, each with the evidence still needed. |
+| Safeguards | `safeguards_analyzer.py` | Reads encryption, key control, plaintext access and supplementary measures. |
+| Risk | `risk_engine.py`, `knowledge_base/risk_factors.json` | An additive point model (see Scoring). |
+| Actions | `recommendation_engine.py` | Turns findings into actions sorted critical → low. |
+| Review signal | `review_signal.py` | Groups each result as *serious issue*, *unclear*, *transfer indicated* or *no transfer indicated*, with the reason in words. The globe, map and lists are coloured by this signal. |
+
+## Worked example
+
+An Irish company sends customer-support data to an Indian vendor. The questionnaire says the transfer relies on an **adequacy decision**, and the vendor reports SCC documents, encryption in transit and at rest, and access controls. The vendor's staff can read the data in plaintext.
+
+1. **Transfer.** All three EDPB criteria are answered "yes", so the status is *transfer indicated*.
+2. **Mechanism.** The knowledge base (version 2026-12-23) records no adequacy decision for India. The answer contradicts the knowledge base, so the tool does not accept it. It reports: *"Either the mechanism answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established."*
+3. **Scores**, each a sum of listed points:
+   - Inherent risk **7** (low): one subprocessor +3, a cross-border route +4.
+   - Residual risk **12** (low): 7, plus vendor plaintext access +14, minus encryption in transit −3, encryption at rest −3 and access controls −3.
+   - Legal uncertainty **20** (medium): an adequacy claim not supported, +20.
+   - Assessment uncertainty **14** (low): sensitivity, volume, minimisation, retention and safeguard facts are not given.
+4. **Actions.** 17 actions. The first is **critical**: *"Resolve the contradiction: an adequacy decision is claimed that the knowledge base does not support"*. Two **high** actions follow: establish the Chapter V route, and map subprocessors.
+5. **Answer.** The results page opens with **"Serious issue found"** and the reason *"1 critical action is open."*
+
+The example shows two things. A low risk score does not mean "fine": the legal question and the risk question are scored separately. And the signal says exactly which rule fired.
+
+## Scoring
+
+The model is in [`app/knowledge_base/risk_factors.json`](app/knowledge_base/risk_factors.json), and every result lists the factors and points it used.
+
+- **Four separate scores:**
+  - *Inherent risk*: exposure before controls.
+  - *Residual risk*: after reported controls.
+  - *Legal uncertainty*: how unsettled the transfer's legal basis is.
+  - *Assessment uncertainty*: how much is unknown.
+
+  Mixing them would hide the difference between "risky" and "we don't know".
+- **Bands:** 0–19 low, 20–39 medium, 40–69 high, 70–100 critical.
+- **Unknown facts add no risk points.** They are scored as assessment uncertainty instead, so the tool never guesses the worst or the best.
+- **Missing key facts:** if 3 or more of the 7 key facts are unknown, a low or medium residual score becomes **insufficient information**. A high or critical score from known facts is always kept.
+- **Controls earn limited credit:** at most 25 points can be taken off. Good encryption cannot cancel out everything else.
+- **A country alone adds no points.** Destination-specific exposure (for example, government access) is scored only from facts given about it.
+- **Review signal**, first match wins:
+  1. *Serious issue*: residual risk high or critical, or a critical action open.
+  2. *Unclear*: the transfer is indeterminate, there isn't enough information, or legal uncertainty is high or critical.
+  3. Otherwise, the transfer status.
+
+**All weights are the author's own screening judgement.** They are not official values from the GDPR, the EDPB, the Commission or any supervisory authority, and they are not statistically calibrated. The file says this in `weights_disclaimer`, and the reasoning for each weight is in `rationale`.
+
+## Limitations
+
+- **Not legal advice, not a certification.** It is a structured first pass for a qualified reviewer.
+- **The knowledge base is a snapshot.** Adequacy decisions change. Each result records the knowledge-base version it used (`last_verified` 2026-12-17). The tool does not check live sources.
+- **The answers are self-reported.** The tool cannot verify that an SCC document exists or that encryption is really in place. It can only show that the answer was "yes".
+- **Uncalibrated weights.** See Scoring. They rank and explain; they do not predict.
+- **Destination when vendor and data location differ.** If the vendor's country of establishment is given, the analysis uses it as the destination, even when "destination country" names somewhere else. This needs a legal decision before it changes.
+- **No login.** Anyone with the link can read saved assessments, so do not enter real personal data. Options are in [`docs/access-control-options.md`](docs/access-control-options.md).
+- **Map coverage.** 11 very small territories have no map position, so their routes are listed but not drawn.
+
+## Run it locally
+
+Requirements: Python 3.12 and Node 20.19 or newer (Node 22 recommended, see `frontend/.nvmrc`).
 
 ```powershell
+# Terminal 1: API
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
-
-Open `http://127.0.0.1:8000/docs` to try the endpoints. Run tests with `pytest`.
-
-For temporary local data storage, set `DATABASE_URL=sqlite:///./assessments.db` (the default).
-
-## Website frontend
-
-The React + TypeScript frontend lives in `frontend/`. It uses the assessment API as the source of truth. The world atlas uses bundled geographic geometry; legal country classifications are not hardcoded and remain unavailable until the backend exposes them. `BACKEND_GAPS.md` records additional data needed for richer map and vendor intelligence.
-
-```powershell
-# Terminal 1: backend API
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 
-# Terminal 2: frontend
+# Terminal 2: website
 cd frontend
 npm install
-npm run gen:api
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. Configure the frontend API URL with `VITE_API_BASE_URL` (see `frontend/.env.example`). Backend database and allowed frontend origins are shown in the root `.env.example`; override origins with a comma-separated explicit allowlist. No wildcard origins or credentials are enabled.
+Open `http://127.0.0.1:5173` for the site and `http://127.0.0.1:8000/docs` for the API.
 
-Frontend verification commands from `frontend/`:
+Data is stored in `assessments.db` (SQLite) by default. Set `DATABASE_URL` to use PostgreSQL, for example `postgresql+psycopg://user:password@localhost:5432/assessments`. Saved results are snapshots: older assessments still open after the rules change, and fields added later, like the review signal, are worked out from what was stored.
+
+### Tests
 
 ```powershell
+pytest                      # backend: rules, scoring, API, old-record compatibility
+cd frontend
 npm run typecheck
-npm test
+npm test                    # components, contrast and text-size checks, globe logic
 npm run build
-npx playwright install chromium   # one-time browser installation
-npm run e2e
+npx playwright install chromium   # once
+npm run e2e                 # browser test against a disposable database
 ```
 
-Playwright starts FastAPI with an isolated `frontend-e2e.db` SQLite file. The report UI is displayed directly on the website; no PDF generation is implemented.
+`npm run gen:api` regenerates `src/types/api.generated.ts` from the API's OpenAPI schema, so the frontend types always match the backend.
+
+## API
+
+- `POST /api/assessments` runs every module and saves the result. Unknowns default to "unknown" and stay visible.
+- `GET /api/assessments/{id}` returns the saved questionnaire and the full result, including `review_signal` and `review_reasons`.
+- `GET /api/assessments?skip=0&limit=20` lists results newest first, with route countries and the review signal. `limit` is at most 100.
+- `GET /api/countries` returns ISO countries with their EU/EEA status and adequacy coverage from the knowledge base.
+- `POST /api/v1/assessments` is kept as a compatibility alias.
+
+A full example request is in `tests/test_assessment_api.py` (`valid_assessment`).
 
 ## Deploy to Vercel
 
-The Vercel configuration builds the Vite app, serves its static output through FastAPI on the same origin, and keeps `/api/*` on the FastAPI function. The browser uses relative `/api` requests, so it does not point at `localhost` after deployment (a stale Vite loopback URL is ignored in production).
+The Vercel configuration builds the Vite app and serves it through FastAPI on the same origin, with `/api/*` handled by the Python function. Vercel's filesystem is not persistent, so attach a hosted PostgreSQL database through the Vercel Marketplace (for example Neon). The integration should add `DATABASE_URL` or `POSTGRES_URL` to the project. Keep the project's Root Directory at the repository root. Keep credentials in Vercel's environment settings, never in Git.
 
-Create a hosted PostgreSQL database through the Vercel Marketplace before deploying. Vercel Postgres is no longer offered as a standalone product; the Neon Marketplace integration can provision a managed database and connect it to this project. Select Production and Preview (and Development if desired). Confirm the integration adds `DATABASE_URL` or `POSTGRES_URL` to the project. Vercel's function filesystem is not persistent, so the local SQLite default is for development only. Use a URL with the SQLAlchemy psycopg driver, such as `postgresql+psycopg://...`; the app normalizes common `postgresql://` and `postgres://` provider URLs as well. Keep database credentials in Vercel's environment-variable settings, not in Git or chat.
+## Design notes
 
-Keep the Vercel project's Root Directory at the repository root (`.`) so it can build both the Python API and React frontend. After connecting the GitHub repository and adding the database integration, push/deploy the latest `main` branch. The Vercel build runs `npm ci` in `frontend/`, builds the Vite site, and uses `app.frontend` to serve it beside the API. Check `/docs` on the deployed origin for the API and the site root for the dashboard. If deployment logs show a missing database variable, confirm the integration is attached to this project and redeploy.
-
-### Example request
-
-```json
-{
-  "title": "EU customer support data",
-  "organisation_name": "Example GmbH",
-  "organisation_country": "Germany",
-  "organisation_role": "controller",
-  "exporter_country": "Germany",
-  "destination_country": "United States",
-  "processing_purpose": "Provide customer support",
-  "vendor_name": "Example Vendor Inc.",
-  "vendor_role": "processor",
-  "vendor_questionnaire": {
-    "legal_entity": "Example Vendor LLC",
-    "country_of_establishment": "United States",
-    "gdpr_role": "processor",
-    "service_description": "Hosted customer support platform",
-    "uses_subprocessors": "yes",
-    "subprocessors": ["Example Cloud Ltd."]
-  },
-  "transfer_mechanism": "standard_contractual_clauses",
-  "scc_status": "available",
-  "transfer_impact_assessment_status": "available",
-  "evidence": {
-    "dpa": "available",
-    "scc_documentation": "available",
-    "vendor_privacy_policy": "available",
-    "subprocessor_list": "available",
-    "security_documentation": "available"
-  },
-  "encryption_in_transit": "yes",
-  "encryption_at_rest": "yes",
-  "vendor_can_access_plaintext": "yes",
-  "access_controls": "Role-based access with quarterly review",
-  "retention_period": "24 months",
-  "data_deletion_capabilities": "Deletion on termination",
-  "transfer_context": {
-    "exporter_subject_to_gdpr": "yes",
-    "personal_data_made_available": "yes",
-    "recipient_subject_to_gdpr_article_3": "yes"
-  },
-  "safeguard_facts": {
-    "third_country_government_access_assessed": "yes",
-    "supplementary_measures": ["Restricted support access"],
-    "supplementary_measures_reviewed": "yes"
-  }
-}
-```
-
-### Example response excerpt
-
-```json
-{
-  "assessment_id": "a47dc18b-ed4d-45da-a2ba-70ceb14a0366",
-  "created_at": "2026-12-18T10:00:00Z",
-  "status": "completed",
-  "vendor_details": {
-    "name": "Example Vendor Inc.",
-    "legal_entity": "Example Vendor LLC",
-    "country_of_establishment": "United States",
-    "gdpr_role": "processor",
-    "service_description": "Hosted customer support platform",
-    "uses_subprocessors": "yes",
-    "subprocessors": ["Example Cloud Ltd."]
-  },
-  "transfer_status": "transfer_indicated",
-  "transfer_analysis": {"status": "transfer_indicated"},
-  "risk_categories": {
-    "inherent": "low",
-    "residual": "low",
-    "legal_uncertainty": "medium",
-    "assessment_uncertainty": "low"
-  },
-  "inherent_risk": {"score": 7, "category": "low"},
-  "residual_risk": {"score": 12, "category": "low"},
-  "missing_evidence": [
-    "Evidence of purpose-specific data minimisation and accuracy controls.",
-    "Privacy information and accountability records."
-  ],
-  "recommendations": [
-    {"action": "Document purpose compatibility and minimise the processing", "priority": "low"}
-  ],
-  "human_review_indicators": [
-    {"category": "transfer", "issue": "Map each subprocessor to its legal entity, processing role, locations, remote access, and onward transfer mechanism."}
-  ]
-}
-```
-
-The actual response includes the submitted questionnaire, full legal findings, risk factor explanations, safeguard assessment, recommendations, references, missing evidence, and human-review indicators. Submit the returned ID to `GET /api/assessments/{assessment_id}` to retrieve that complete result later.
-
-## Dependencies and persistence
-
-Python 3.10+, FastAPI, Pydantic 2, SQLAlchemy 2, Uvicorn, pytest, and HTTPX are used. The psycopg 3 driver is installed for PostgreSQL configuration; SQLite needs no separate driver.
+- **The look:** a dark "night edition": serif headlines, plain sans text, thin rules instead of cards, and one muted gold accent.
+- **Colour is never the only cue.** Each signal also has its own line pattern and its words.
+- **The globe** is a canvas with land drawn as dots from world-atlas. Its motion:
+  - stops when the tab is hidden;
+  - follows the system reduced-motion setting and a switch in Settings;
+  - drops to 30 fps with fewer dots on phones.
+- **Fonts are bundled,** so the site makes no third-party requests.

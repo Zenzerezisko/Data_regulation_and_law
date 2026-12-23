@@ -1,10 +1,10 @@
 """HTTP endpoints for submitting and retrieving assessment results."""
 
-from typing import Dict
+from typing import Dict, Optional
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import Field
+from pydantic import Field, field_validator
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,9 @@ from app.database.repository import list_assessments as query_assessments
 from app.database.repository import retrieve_assessment, store_assessment
 from app.schemas.assessment import AssessmentCreate
 from app.schemas.assessment_result import AssessmentListResponse, AssessmentResponse
+from app.schemas.vendor import VendorQuestionnaire
 from app.services.assessment_service import AssessmentService
+from app.services.countries import resolve_country, unrecognised_country_message
 from app.services.legal_rules import LegalFacts
 from app.services.risk_engine import RiskContext
 from app.services.safeguards_analyzer import SafeguardFacts
@@ -32,6 +34,31 @@ class AssessmentSubmission(AssessmentCreate):
     legal_facts: LegalFacts = Field(default_factory=LegalFacts)
     safeguard_facts: SafeguardFacts = Field(default_factory=SafeguardFacts)
     risk_context: RiskContext = Field(default_factory=RiskContext)
+
+    # Country checks run on new submissions only. Stored questionnaires are
+    # re-read through AssessmentQuestionnaireSnapshot, which has no such check,
+    # so assessments saved before this validation (e.g. "Asdfgh") still open.
+    @field_validator(
+        "organisation_country", "exporter_country", "destination_country",
+    )
+    @classmethod
+    def country_to_iso_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        country = resolve_country(value)
+        if country is None:
+            raise ValueError(unrecognised_country_message(value))
+        return country.code
+
+    @field_validator("vendor_questionnaire")
+    @classmethod
+    def vendor_country_to_iso_code(cls, value: Optional[VendorQuestionnaire]) -> Optional[VendorQuestionnaire]:
+        if value is None or value.country_of_establishment is None:
+            return value
+        country = resolve_country(value.country_of_establishment)
+        if country is None:
+            raise ValueError("vendor_questionnaire.country_of_establishment: " + unrecognised_country_message(value.country_of_establishment))
+        return value.model_copy(update={"country_of_establishment": country.code})
 
 
 @router.post(

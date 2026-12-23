@@ -6,10 +6,10 @@ They do not infer GDPR compliance, transfer validity, or risk conclusions.
 
 from datetime import datetime
 from enum import Enum
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.vendor import GDPRRole, KnowledgeStatus, VendorQuestionnaire
 
@@ -85,14 +85,11 @@ class AssessmentCreate(BaseModel):
     processing_purpose: str = Field(..., min_length=1, max_length=2000)
 
     vendor_questionnaire: Optional[VendorQuestionnaire] = None
-    data_exporter_country: Optional[str] = Field(None, min_length=2, max_length=100)
-    importer_country: Optional[str] = Field(None, min_length=2, max_length=100)
     storage_locations: List[str] = Field(default_factory=list, max_length=100)
     remote_access_locations: List[str] = Field(default_factory=list, max_length=100)
     transfer_frequency: TransferFrequency = TransferFrequency.UNKNOWN
     transfer_mechanism: TransferMechanism = TransferMechanism.UNKNOWN
     adequacy_framework_coverage: Optional[KnowledgeStatus] = None
-    scc_status: DocumentStatus = DocumentStatus.UNKNOWN
     transfer_impact_assessment_status: DocumentStatus = DocumentStatus.UNKNOWN
 
     data_subject_categories: List[str] = Field(default_factory=list, max_length=50)
@@ -102,7 +99,6 @@ class AssessmentCreate(BaseModel):
     retention_period: Optional[str] = Field(None, min_length=1, max_length=500)
     model_training: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     other_secondary_purposes: KnowledgeStatus = KnowledgeStatus.UNKNOWN
-    secondary_purposes: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     encryption_in_transit: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     encryption_at_rest: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     encryption_key_ownership: Optional[str] = Field(None, max_length=1000)
@@ -113,12 +109,76 @@ class AssessmentCreate(BaseModel):
     data_deletion_capabilities: Optional[str] = Field(None, max_length=2000)
     evidence: EvidenceQuestionnaire = Field(default_factory=EvidenceQuestionnaire)
 
-    # Existing fields kept to avoid dropping information already accepted by v1.
-    third_country_access: KnowledgeStatus = KnowledgeStatus.UNKNOWN
     transfer_mechanism_details: Optional[str] = Field(None, max_length=4000)
     subprocessors: List[str] = Field(default_factory=list, max_length=100)
-    encryption_key_control: Optional[str] = Field(None, max_length=1000)
     notes: Optional[str] = Field(None, max_length=5000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def translate_removed_duplicate_fields(cls, data: Any) -> Any:
+        """Map old duplicate field names onto the one field that is kept.
+
+        Older clients and previously saved assessments may still contain the
+        removed names. If both old and new are present, the kept field wins.
+        """
+
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+
+        def move(old: str, new: str, empty: Any = None) -> None:
+            value = data.pop(old, None)
+            if value not in (None, "", "unknown") and data.get(new, empty) in (None, "", empty):
+                data[new] = value
+
+        move("secondary_purposes", "other_secondary_purposes", "unknown")
+        move("encryption_key_control", "encryption_key_ownership")
+        data.pop("data_exporter_country", None)  # never used; exporter_country is required
+        importer = data.pop("importer_country", None)
+        if importer:
+            # The old importer_country took priority over destination_country.
+            data["destination_country"] = importer
+        scc = data.pop("scc_status", None)
+        if scc not in (None, "", "unknown"):
+            evidence = dict(data.get("evidence") or {})
+            if evidence.get("scc_documentation") in (None, "", "unknown"):
+                evidence["scc_documentation"] = scc
+            data["evidence"] = evidence
+        access = data.pop("third_country_access", None)
+        if access not in (None, "", "unknown"):
+            context = dict(data.get("risk_context") or {})
+            if context.get("government_access_assessment_complete") in (None, "", "unknown"):
+                context["government_access_assessment_complete"] = access
+            data["risk_context"] = context
+
+        # The same question exists in risk_context and safeguard_facts; one
+        # answer fills the other so the two analyzers never disagree.
+        risk = dict(data.get("risk_context") or {})
+        safeguard = dict(data.get("safeguard_facts") or {})
+        a = risk.get("government_access_assessment_complete")
+        b = safeguard.get("third_country_government_access_assessed")
+        known = lambda v: v not in (None, "", "unknown")  # noqa: E731
+        if known(a) and not known(b):
+            data["safeguard_facts"] = {**safeguard, "third_country_government_access_assessed": a}
+        elif known(b) and not known(a):
+            data["risk_context"] = {**risk, "government_access_assessment_complete": b}
+        return data
+
+    def document_status(self, name: str) -> DocumentStatus:
+        """Document status from evidence, falling back to the vendor's answer."""
+
+        value = getattr(self.evidence, name)
+        vendor = self.vendor_questionnaire
+        if value is not DocumentStatus.UNKNOWN or vendor is None:
+            return value
+        reported = getattr(vendor, {
+            "dpa": "dpa_available",
+            "scc_documentation": "scc_documentation_available",
+            "vendor_privacy_policy": "privacy_policy_available",
+            "subprocessor_list": "subprocessor_list_available",
+            "security_documentation": "security_documentation_available",
+        }[name])
+        return {"yes": DocumentStatus.AVAILABLE, "no": DocumentStatus.NOT_AVAILABLE}.get(reported.value, DocumentStatus.UNKNOWN)
 
     @field_validator(
         "data_subject_categories", "personal_data_categories", "storage_locations",

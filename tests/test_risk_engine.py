@@ -210,3 +210,107 @@ def test_exporter_key_control_only_reduces_score_when_plaintext_is_not_required(
     )
 
     assert no_plaintext.residual_risk.score < plaintext_required.residual_risk.score
+
+
+# --- Bug 1: missing key facts must not be reported as "low" residual risk ---
+
+def _fully_known_transfer_context() -> TransferContext:
+    return TransferContext(
+        exporter_subject_to_gdpr="yes",
+        personal_data_made_available="yes",
+        recipient_subject_to_gdpr_article_3="unknown",
+    )
+
+
+def test_mostly_unknown_answers_return_insufficient_information_not_low() -> None:
+    data = assessment()
+    result = assess_risk(data, transfer_assessment=analyze_transfer(data))
+
+    assert result.residual_risk.category is RiskCategory.INSUFFICIENT_INFORMATION
+    assert result.residual_risk.score == 0
+    assert len(result.residual_risk.missing_key_facts) >= 3
+
+
+def test_key_facts_known_gives_a_normal_category() -> None:
+    data = assessment(
+        transfer_mechanism="standard_contractual_clauses",
+        special_category_data="no",
+        vendor_can_access_plaintext="no",
+        encryption_in_transit="yes",
+        encryption_at_rest="yes",
+    )
+    context = _fully_known_transfer_context()
+    result = assess_risk(
+        data,
+        transfer_assessment=analyze_transfer(data, context),
+        transfer_context=context,
+    )
+
+    assert result.residual_risk.category is RiskCategory.LOW
+    assert result.residual_risk.missing_key_facts == []
+
+
+def test_two_unknown_key_facts_are_listed_but_do_not_hide_the_category() -> None:
+    data = assessment(
+        transfer_mechanism="standard_contractual_clauses",
+        special_category_data="no",
+        encryption_in_transit="yes",
+        encryption_at_rest="yes",
+    )
+    result = assess_risk(data, transfer_assessment=analyze_transfer(data, TransferContext(exporter_subject_to_gdpr="yes")),
+                         transfer_context=TransferContext(exporter_subject_to_gdpr="yes"))
+
+    # Unknown: personal_data_made_available and vendor plaintext access.
+    assert len(result.residual_risk.missing_key_facts) == 2
+    assert result.residual_risk.category is RiskCategory.LOW
+
+
+def test_known_serious_risk_still_shows_when_key_facts_are_missing() -> None:
+    data = assessment(vendor_can_access_plaintext="yes", encryption_in_transit="no", encryption_at_rest="no")
+    result = assess_risk(
+        data,
+        RiskContext(government_access_risk=GovernmentAccessRisk.HIGH, retention_profile="indefinite_or_unbounded"),
+        transfer_assessment=analyze_transfer(data),
+    )
+
+    assert result.residual_risk.category in {RiskCategory.HIGH, RiskCategory.CRITICAL}
+    assert result.residual_risk.missing_key_facts  # still reported next to the category
+
+
+# --- Bug 7: every score has a written reason and the weights are disclosed as judgement ---
+
+SCORED_SECTIONS = ("inherent", "residual_adjustments", "legal_uncertainty", "assessment_uncertainty")
+
+
+def _config() -> dict:
+    return json.loads(Path("app/knowledge_base/risk_factors.json").read_text(encoding="utf-8"))
+
+
+def test_every_scored_item_has_a_written_reason() -> None:
+    config = _config()
+    rationale = config["rationale"]
+    missing = [
+        f"{section}.{key}"
+        for section in SCORED_SECTIONS
+        for key in config[section]
+        if not rationale.get(section, {}).get(key, "").strip()
+    ]
+    missing += [key for key in ("score_bands", "mitigation_credit_limit", "key_facts_policy") if not rationale.get(key, "").strip()]
+    assert missing == []
+
+
+def test_no_reason_is_left_for_a_score_that_no_longer_exists() -> None:
+    config = _config()
+    stale = [
+        f"{section}.{key}" for section in SCORED_SECTIONS
+        for key in config["rationale"].get(section, {}) if key not in config[section]
+    ]
+    assert stale == []
+
+
+def test_weights_are_disclosed_as_the_authors_judgement() -> None:
+    disclaimer = _config()["weights_disclaimer"]
+    assert "own judgement" in disclaimer and "not official" in disclaimer
+
+    result = assess_risk(assessment())
+    assert disclaimer in result.assessment_limitations

@@ -115,7 +115,7 @@ def assess_safeguards(
     # Key ownership matters only with the actual plaintext-processing model.
     exporter_keys = facts.exporter_controls_encryption_keys
     if exporter_keys is KnowledgeStatus.UNKNOWN:
-        owner_text = (assessment.encryption_key_ownership or assessment.encryption_key_control or "").casefold()
+        owner_text = (assessment.encryption_key_ownership or "").casefold()
         if any(term in owner_text for term in ("exporter-controlled", "exporter controlled", "customer-controlled", "customer controlled", "organisation-controlled", "organization-controlled")):
             exporter_keys = KnowledgeStatus.YES
         elif any(term in owner_text for term in ("vendor-controlled", "vendor controlled", "provider-controlled", "provider controlled")):

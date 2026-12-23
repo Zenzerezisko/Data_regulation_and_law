@@ -12,8 +12,9 @@ from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.assessment import AssessmentCreate
+from app.schemas.assessment import AssessmentCreate, TransferMechanism
 from app.schemas.vendor import GDPRRole, KnowledgeStatus
+from app.services.countries import Country, resolve_country, unrecognised_country_message
 
 DEFAULT_RULES_PATH = Path(__file__).resolve().parents[1] / "knowledge_base" / "transfer_rules.json"
 
@@ -72,6 +73,14 @@ class OnwardTransfer(BaseModel):
 class TransferAssessmentResult(BaseModel):
     status: TransferStatus
     destination_country: Optional[str]
+    # ISO 3166-1 alpha-2 code; None when the destination is missing or not
+    # recognised. Defaults to None so older saved assessments still load.
+    destination_country_code: Optional[str] = None
+    # Set when the reported mechanism contradicts the knowledge base, e.g. an
+    # adequacy decision claimed for a destination with none recorded.
+    mechanism_conflict: Optional[str] = None
+    # Mechanism as reported in the questionnaire; None on older saved results.
+    transfer_mechanism: Optional[TransferMechanism] = None
     exporter_role: GDPRRole
     importer_role: GDPRRole
     recipient_subject_to_gdpr_article_3: KnowledgeStatus
@@ -102,30 +111,18 @@ def _load_rules(path: Union[str, Path]) -> Dict[str, Any]:
     return data
 
 
-def _normalise(value: Optional[str]) -> str:
-    return " ".join((value or "").casefold().replace(".", "").split())
-
-
-def _find_country_entry(value: Optional[str], entries: List[Dict[str, Any]], name_key: str) -> Optional[Dict[str, Any]]:
-    key = _normalise(value)
-    if not key:
-        return None
-    for entry in entries:
-        if key == _normalise(entry[name_key]) or any(key == _normalise(alias) for alias in entry.get("aliases", [])):
-            return entry
-    return None
-
-
 def _pick_country(*values: Optional[str]) -> Optional[str]:
     return next((value for value in values if value and value.strip()), None)
 
 
 def _adequacy(
-    destination: Optional[str], reported_coverage: Optional[KnowledgeStatus], rules: Dict[str, Any]
+    destination: Optional[Country], reported_coverage: Optional[KnowledgeStatus], rules: Dict[str, Any]
 ) -> tuple[AdequacyStatus, Optional[str]]:
-    if not destination:
+    if destination is None:
         return AdequacyStatus.DESTINATION_UNKNOWN, None
-    entry = _find_country_entry(destination, rules["adequacy_decisions"], "destination")
+    entry = next(
+        (item for item in rules["adequacy_decisions"] if item["country_code"] == destination.code), None
+    )
     if entry is None:
         return AdequacyStatus.NO_DECISION_IDENTIFIED_IN_KNOWLEDGE_BASE, None
     scope = entry["scope"]
@@ -136,6 +133,39 @@ def _adequacy(
     if reported_coverage is KnowledgeStatus.NO:
         return AdequacyStatus.CONDITIONAL_SCOPE_REPORTED_NOT_COVERED, scope
     return AdequacyStatus.CONDITIONAL_SCOPE_REQUIRES_VERIFICATION, scope
+
+
+def _adequacy_claim_conflict(
+    assessment: AssessmentCreate,
+    status: "TransferStatus",
+    destination: Optional[Country],
+    destination_is_eu_eea: bool,
+    adequacy_status: AdequacyStatus,
+    rules: Dict[str, Any],
+) -> Optional[str]:
+    """Describe a contradiction between a claimed adequacy route and the knowledge base."""
+
+    if (
+        assessment.transfer_mechanism is not TransferMechanism.ADEQUACY_DECISION
+        or status is TransferStatus.NO_TRANSFER_INDICATED
+        or destination is None
+        or destination_is_eu_eea
+    ):
+        return None
+    kb = f"knowledge base version {rules['knowledge_base_version']}, last verified {rules['last_verified']}"
+    if adequacy_status is AdequacyStatus.NO_DECISION_IDENTIFIED_IN_KNOWLEDGE_BASE:
+        return (
+            f"Contradiction: the questionnaire says this transfer relies on an adequacy decision, but the {kb} "
+            f"records no adequacy decision for {destination.name} ({destination.code}). Either the mechanism "
+            "answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established."
+        )
+    if adequacy_status is AdequacyStatus.CONDITIONAL_SCOPE_REPORTED_NOT_COVERED:
+        return (
+            f"Contradiction: the questionnaire says this transfer relies on an adequacy decision, but also reports "
+            f"that the recipient is outside the scope-limited adequacy decision for {destination.name} ({destination.code}). "
+            "Until this is resolved, no transfer mechanism is established."
+        )
+    return None
 
 
 def _build_onward_transfers(assessment: AssessmentCreate) -> List[OnwardTransfer]:
@@ -178,13 +208,13 @@ def analyze_transfer(
         else assessment.vendor_role
     )
     destination = _pick_country(
-        assessment.importer_country,
         assessment.vendor_questionnaire.country_of_establishment if assessment.vendor_questionnaire else None,
         assessment.destination_country,
     )
-    eu_eea = rules["eu_eea_jurisdictions"]
-    destination_is_eu_eea = _find_country_entry(destination, eu_eea, "name") is not None
-    adequacy_status, adequacy_scope = _adequacy(destination, assessment.adequacy_framework_coverage, rules)
+    destination_entry = resolve_country(destination)
+    eu_eea_codes = {item["code"] for item in rules["eu_eea_jurisdictions"]}
+    destination_is_eu_eea = destination_entry is not None and destination_entry.code in eu_eea_codes
+    adequacy_status, adequacy_scope = _adequacy(destination_entry, assessment.adequacy_framework_coverage, rules)
 
     missing: List[str] = []
     review: List[str] = []
@@ -192,6 +222,10 @@ def analyze_transfer(
 
     if not destination:
         missing.append("Importer/destination country is not identified.")
+    elif destination_entry is None:
+        # Never treat an unrecognised name as a third country: that would
+        # report a transfer for a typo or a native-language name.
+        missing.append(f"Importer/destination country {unrecognised_country_message(destination)}")
     if context.exporter_subject_to_gdpr is KnowledgeStatus.UNKNOWN:
         missing.append("Whether the exporter is subject to the GDPR for this processing is unknown.")
     if exporter_role is GDPRRole.UNKNOWN:
@@ -215,7 +249,7 @@ def analyze_transfer(
         and exporter_role is not GDPRRole.UNKNOWN
         and context.personal_data_made_available is KnowledgeStatus.YES
         and importer_role is not GDPRRole.UNKNOWN
-        and destination is not None
+        and destination_entry is not None
         and not destination_is_eu_eea
     )
 
@@ -253,6 +287,13 @@ def analyze_transfer(
         elif adequacy_status is AdequacyStatus.CONDITIONAL_SCOPE_REPORTED_NOT_COVERED:
             reasoning.append("The questionnaire reports that the recipient is outside the destination's scope-limited adequacy framework.")
 
+    mechanism_conflict = _adequacy_claim_conflict(
+        assessment, status, destination_entry, destination_is_eu_eea, adequacy_status, rules
+    )
+    if mechanism_conflict:
+        reasoning.append(mechanism_conflict)
+        review.insert(0, "Resolve the contradiction between the reported adequacy decision and the knowledge base before relying on this transfer.")
+
     if assessment.subprocessors or (assessment.vendor_questionnaire and assessment.vendor_questionnaire.subprocessors):
         reasoning.append("Named subprocessors are listed as possible onward recipients. Their legal entities, countries, access, and transfer routes require verification.")
         review.append("Map each subprocessor to its legal entity, processing role, locations, remote access, and onward transfer mechanism.")
@@ -269,7 +310,7 @@ def analyze_transfer(
     elif adequacy_status is AdequacyStatus.COUNTRYWIDE_DECISION_IDENTIFIED and status is not TransferStatus.NO_TRANSFER_INDICATED:
         review.append("Verify that the destination adequacy decision remains in force and covers the recipient, data, and transfer at issue.")
 
-    if assessment.transfer_mechanism.value == "standard_contractual_clauses" and assessment.scc_status.value != "available":
+    if assessment.transfer_mechanism.value == "standard_contractual_clauses" and assessment.document_status("scc_documentation").value != "available":
         review.append("The questionnaire names SCCs but does not report available SCC documentation; verify executed module, parties, annexes, and any required transfer assessment.")
     if assessment.transfer_impact_assessment_status.value in {"unknown", "requested"} and status is TransferStatus.TRANSFER_INDICATED:
         review.append("Confirm whether a transfer assessment is required and documented for the selected route; this analyzer does not determine sufficiency.")
@@ -290,6 +331,9 @@ def analyze_transfer(
     return TransferAssessmentResult(
         status=status,
         destination_country=destination,
+        destination_country_code=destination_entry.code if destination_entry else None,
+        mechanism_conflict=mechanism_conflict,
+        transfer_mechanism=assessment.transfer_mechanism,
         exporter_role=exporter_role,
         importer_role=importer_role,
         recipient_subject_to_gdpr_article_3=context.recipient_subject_to_gdpr_article_3,

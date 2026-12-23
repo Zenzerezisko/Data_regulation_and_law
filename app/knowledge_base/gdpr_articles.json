@@ -121,8 +121,8 @@
       "title": "Transfers or disclosures not authorised by Union law",
       "requirement": "A third-country court or administrative decision requiring transfer or disclosure is not by itself a basis for recognition or enforcement, without prejudice to other Chapter V grounds and applicable international agreements.",
       "source_id": "gdpr",
-      "questionnaire_fields": [],
-      "limitations": "The questionnaire does not ask about third-country public-authority demands or international agreements."
+      "questionnaire_fields": ["legal_facts.article_48_third_country_disclosure_demand"],
+      "limitations": "Relies on the reported answer; the questionnaire does not check whether an international agreement applies."
     },
     {
       "id": "article_49",

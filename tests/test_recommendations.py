@@ -222,3 +222,82 @@ def test_every_emitted_recommendation_has_required_fields() -> None:
         assert recommendation.reason
         assert recommendation.evidence_required
         assert recommendation.suggested_remediation
+
+
+# --- Bug 5: recommendations are sorted critical first ---
+
+PRIORITY_ORDER = ["critical", "high", "medium", "low"]
+
+
+def test_recommendations_are_sorted_by_priority_critical_first() -> None:
+    from app.services.assessment_service import AssessmentService
+
+    data = assessment(destination_country="IN", transfer_mechanism="adequacy_decision")
+    result = AssessmentService().analyze(data, transfer_context=TransferContext(
+        exporter_subject_to_gdpr="yes", personal_data_made_available="yes"))
+    ranks = [PRIORITY_ORDER.index(r.priority.value) for r in result.recommendations]
+
+    assert result.recommendations[0].priority is RecommendationPriority.CRITICAL
+    assert ranks == sorted(ranks)
+
+
+def test_saved_assessments_are_shown_sorted_without_changing_stored_data(client) -> None:
+    from uuid import UUID
+    from app.database.db import get_db
+    from app.database.models import AssessmentRecord
+    from app.main import app
+
+    created = client.post("/api/assessments", json={
+        "title": "Old order", "organisation_name": "Example GmbH", "exporter_country": "DE",
+        "destination_country": "IN", "vendor_name": "Vendor", "processing_purpose": "Support",
+        "transfer_mechanism": "adequacy_decision",
+    }).json()
+    session = next(app.dependency_overrides[get_db]())
+    try:
+        record = session.get(AssessmentRecord, UUID(created["assessment_id"]))
+        record.recommendations_json = list(reversed(record.recommendations_json))  # simulate old, unsorted save
+        session.commit()
+    finally:
+        session.close()
+
+    shown = client.get(f"/api/assessments/{created['assessment_id']}").json()["recommendations"]
+    ranks = [PRIORITY_ORDER.index(r["priority"]) for r in shown]
+    assert ranks == sorted(ranks)
+
+
+# --- Review item 9: Article 48 must not be recommended on every assessment ---
+
+def _article_48_run(answer: str):
+    from app.services.assessment_service import AssessmentService
+    from app.services.legal_rules import LegalFacts
+
+    data = assessment(transfer_mechanism="standard_contractual_clauses")
+    return AssessmentService().analyze(
+        data,
+        transfer_context=TransferContext(exporter_subject_to_gdpr="yes", personal_data_made_available="yes"),
+        legal_facts=LegalFacts(article_48_third_country_disclosure_demand=answer),
+    )
+
+
+def _article_48(result):
+    finding = next(f for f in result.legal_findings if f.rule_id == "article_48")
+    recs = [r for r in result.recommendations if r.recommendation_id == "legal_article_48"]
+    return finding, recs
+
+
+def test_article_48_unknown_is_an_open_question_not_a_recommendation() -> None:
+    finding, recs = _article_48(_article_48_run("unknown"))
+    assert finding.status.value == "unknown"
+    assert recs == []
+
+
+def test_article_48_reported_demand_gives_high_priority_recommendation() -> None:
+    finding, recs = _article_48(_article_48_run("yes"))
+    assert finding.status.value == "potential_risk"
+    assert recs and recs[0].priority is RecommendationPriority.HIGH
+
+
+def test_article_48_no_demand_is_no_issue() -> None:
+    finding, recs = _article_48(_article_48_run("no"))
+    assert finding.status.value == "no_issue_identified"
+    assert recs == []
