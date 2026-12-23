@@ -71,3 +71,36 @@ def test_conflict_is_still_shown_when_transfer_status_is_indeterminate() -> None
 
     assert result.transfer_status is TransferStatus.INDETERMINATE
     assert any(r.recommendation_id == "transfer_adequacy_claim_conflict" for r in result.recommendations)
+
+
+# --- Bug 4: no mechanism identified needs a strong, careful warning ---
+
+NO_MECHANISM_WARNING = (
+    "Based on your answers, no transfer mechanism under GDPR Chapter V has been identified for this transfer. "
+    "If that is correct, the transfer should not go ahead until a valid mechanism is in place. "
+    "Get advice from a qualified privacy lawyer. This tool gives decision support, not legal advice."
+)
+
+
+def test_no_mechanism_uses_the_approved_warning_and_stays_potential_risk() -> None:
+    article_44 = finding(run(mechanism="none_identified"), "article_44")
+
+    assert article_44.status is FindingStatus.POTENTIAL_RISK
+    assert article_44.reasoning == NO_MECHANISM_WARNING
+
+
+def test_no_mechanism_produces_critical_recommendation_with_warning() -> None:
+    result = run(mechanism="none_identified")
+
+    warning = [r for r in result.recommendations if r.recommendation_id == "transfer_no_mechanism_identified"]
+    assert warning and warning[0].priority is RecommendationPriority.CRITICAL
+    assert warning[0].reason == NO_MECHANISM_WARNING
+    assert any("transfer_no_mechanism" in i.issue or "no transfer mechanism" in i.issue.casefold()
+               for i in result.human_review_indicators)
+
+
+def test_no_mechanism_warning_is_not_shown_when_no_transfer_is_indicated() -> None:
+    result = run(destination="FR", mechanism="none_identified")
+
+    assert result.transfer_status is TransferStatus.NO_TRANSFER_INDICATED
+    assert not any(r.recommendation_id == "transfer_no_mechanism_identified" for r in result.recommendations)

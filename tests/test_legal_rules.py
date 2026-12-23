@@ -156,7 +156,8 @@ def test_article_44_flags_unidentified_route_only_as_potential_risk() -> None:
     finding = by_id(evaluate_legal_rules(data, transfer_assessment=transfer_for(data, "none_identified")), "article_44")
 
     assert finding.status is FindingStatus.POTENTIAL_RISK
-    assert "do not prove" in finding.reasoning
+    assert "If that is correct" in finding.reasoning
+    assert "not legal advice" in finding.reasoning
 
 
 def test_article_45_requires_verification_of_scope_limited_coverage() -> None:

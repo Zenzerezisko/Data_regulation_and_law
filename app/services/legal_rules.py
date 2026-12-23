@@ -19,6 +19,15 @@ from app.services.transfer_analyzer import TransferAssessmentResult, TransferSta
 DEFAULT_RULES_PATH = Path(__file__).resolve().parents[1] / "knowledge_base" / "gdpr_articles.json"
 
 
+# Wording approved by the project owner. Careful on purpose: it states what
+# follows from the user's own answers, and is explicitly not legal advice.
+NO_MECHANISM_WARNING = (
+    "Based on your answers, no transfer mechanism under GDPR Chapter V has been identified for this transfer. "
+    "If that is correct, the transfer should not go ahead until a valid mechanism is in place. "
+    "Get advice from a qualified privacy lawyer. This tool gives decision support, not legal advice."
+)
+
+
 class LegalRulesError(RuntimeError):
     """Raised when the legal rules knowledge base is unavailable or malformed."""
 
@@ -289,7 +298,7 @@ def _evaluate_rule(
             if rule_id == "article_44":
                 if mechanism is TransferMechanism.NONE_IDENTIFIED:
                     status = FindingStatus.POTENTIAL_RISK
-                    reasoning = "A transfer is indicated and the questionnaire reports no identified transfer mechanism. Confirm whether an applicable Chapter V route exists; the facts do not prove that none exists."
+                    reasoning = NO_MECHANISM_WARNING
                     missing.append("Evidence of a currently applicable Article 45 decision, Article 46 safeguard, or narrowly applicable Article 49 derogation.")
                 else:
                     status = FindingStatus.POTENTIAL_RISK

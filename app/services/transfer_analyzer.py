@@ -79,6 +79,8 @@ class TransferAssessmentResult(BaseModel):
     # Set when the reported mechanism contradicts the knowledge base, e.g. an
     # adequacy decision claimed for a destination with none recorded.
     mechanism_conflict: Optional[str] = None
+    # Mechanism as reported in the questionnaire; None on older saved results.
+    transfer_mechanism: Optional[TransferMechanism] = None
     exporter_role: GDPRRole
     importer_role: GDPRRole
     recipient_subject_to_gdpr_article_3: KnowledgeStatus
@@ -332,6 +334,7 @@ def analyze_transfer(
         destination_country=destination,
         destination_country_code=destination_entry.code if destination_entry else None,
         mechanism_conflict=mechanism_conflict,
+        transfer_mechanism=assessment.transfer_mechanism,
         exporter_role=exporter_role,
         importer_role=importer_role,
         recipient_subject_to_gdpr_article_3=context.recipient_subject_to_gdpr_article_3,

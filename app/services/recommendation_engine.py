@@ -5,7 +5,8 @@ from typing import Dict, Iterable, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict
 
-from app.services.legal_rules import FindingStatus, LegalFinding, LegalRulesResult
+from app.schemas.assessment import TransferMechanism
+from app.services.legal_rules import NO_MECHANISM_WARNING, FindingStatus, LegalFinding, LegalRulesResult
 from app.services.risk_engine import RiskAssessmentResult, RiskCategory
 from app.services.safeguards_analyzer import SafeguardsAssessment
 from app.services.transfer_analyzer import (
@@ -206,6 +207,27 @@ def generate_recommendations(
                 evidence_required=[item for item in finding.missing_evidence if "subprocessor" in item.casefold()],
                 suggested_remediation="Obtain the current list, confirm the authorisation approach, and review flow-down terms and access for each subprocessor.",
             )
+
+    if (
+        transfer_assessment
+        and transfer_assessment.status is TransferStatus.TRANSFER_INDICATED
+        and transfer_assessment.transfer_mechanism is TransferMechanism.NONE_IDENTIFIED
+    ):
+        _append(
+            result, seen,
+            recommendation_id="transfer_no_mechanism_identified",
+            action="Do not proceed until a valid transfer mechanism is in place: no transfer mechanism has been identified",
+            triggering_issue=f"A Chapter V transfer is indicated to {transfer_assessment.destination_country or 'a third country'} and the questionnaire reports no transfer mechanism.",
+            priority=RecommendationPriority.CRITICAL,
+            reason=NO_MECHANISM_WARNING,
+            legal_reference="GDPR Article 44",
+            evidence_required=[
+                "An applicable Article 45 adequacy decision, or",
+                "An Article 46 safeguard (e.g. executed SCCs) with any required transfer assessment, or",
+                "A specific Article 49 derogation whose conditions are met",
+            ],
+            suggested_remediation="Confirm with the vendor and a qualified privacy lawyer which Chapter V mechanism applies, put it in place and document it, then re-run this assessment.",
+        )
 
     # A claimed adequacy route the knowledge base does not support is the most
     # urgent transfer issue: the arrangement may rest on a mechanism that does not exist.
