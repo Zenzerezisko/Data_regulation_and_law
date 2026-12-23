@@ -74,3 +74,13 @@ def test_saved_assessment_with_old_field_names_still_opens(client) -> None:
     assert q["encryption_key_ownership"] == "Exporter HSM"
     assert q["risk_context"]["government_access_assessment_complete"] == "no"
     assert not set(REMOVED) & set(q)
+
+
+@pytest.mark.parametrize("given,expected_other", [
+    ({"risk_context": {"government_access_assessment_complete": "yes"}}, ("safeguard_facts", "third_country_government_access_assessed", "yes")),
+    ({"safeguard_facts": {"third_country_government_access_assessed": "no"}}, ("risk_context", "government_access_assessment_complete", "no")),
+])
+def test_one_government_access_answer_fills_both_duplicate_fields(given, expected_other) -> None:
+    snapshot = AssessmentQuestionnaireSnapshot(**BASE, **given)
+    section, field, value = expected_other
+    assert getattr(getattr(snapshot, section), field).value == value

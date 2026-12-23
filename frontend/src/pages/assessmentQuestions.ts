@@ -16,6 +16,7 @@ const YES_NO: Array<[string, string]> = [['unknown', 'Don’t know'], ['yes', 'Y
 const DOCUMENT: Array<[string, string]> = [['unknown', 'Don’t know'], ['available', 'We have it'], ['requested', 'Requested'], ['not_available', 'Not available']];
 const ROLE: Array<[string, string]> = [['unknown', 'Don’t know'], ['controller', 'Controller (decides why and how)'], ['processor', 'Processor (acts on instructions)'], ['joint_controller', 'Joint controller']];
 
+const choice = (name: string, label: string, help: string, options: Array<[string, string]>): Field => ({ kind: 'select', name, label, help, options: [['unknown', 'Don’t know'], ...options], blank: 'unknown' });
 const yesNo = (name: string, label: string, help?: string): Field => ({ kind: 'select', name, label, help, options: YES_NO, blank: 'unknown' });
 const doc = (name: string, label: string, help?: string): Field => ({ kind: 'select', name, label, help, options: DOCUMENT, blank: 'unknown' });
 
@@ -49,6 +50,11 @@ export const STEPS: Step[] = [
       { kind: 'list', name: 'data_subject_categories', label: 'Whose data is it?', placeholder: 'e.g. customers, employees' },
       { kind: 'list', name: 'personal_data_categories', label: 'What kind of data?', placeholder: 'e.g. contact details, support tickets' },
       yesNo('special_category_data', 'Any special-category data?', 'Health, biometric or genetic data, racial or ethnic origin, political opinions, religion, trade-union membership, sex life or sexual orientation (GDPR Article 9).'),
+      yesNo('legal_facts.article_9_exception_applies', 'If yes: is an Article 9 condition identified?', 'Special-category data may only be processed under a specific condition in Article 9(2), for example explicit consent or obligations under employment law.'),
+      choice('risk_context.data_sensitivity', 'How sensitive is the data overall?', 'Your overall rating. Pick the highest level that applies; special-category and criminal-offence data are the most sensitive.', [['low', 'Low (e.g. business contact details)'], ['moderate', 'Moderate (e.g. customer accounts)'], ['sensitive', 'Sensitive (e.g. financial or location data)'], ['special_category', 'Special category (Article 9)'], ['criminal_offence', 'Criminal offence data (Article 10)']]),
+      choice('risk_context.data_volume', 'How much data?', 'Your own estimate of how many people’s records are involved, relative to the size of your organisation.', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['very_high', 'Very high']]),
+      yesNo('risk_context.data_minimisation_opportunity', 'Could less data be sent and still do the job?', 'Yes if some fields, records or access could be removed without stopping the service from working.'),
+      choice('risk_context.retention_profile', 'Is the retention period justified?', 'Whether the vendor keeps the data only as long as needed for the purpose (storage limitation).', [['justified', 'Yes, set and explained'], ['defined_but_long', 'Set, but longer than needed'], ['indefinite_or_unbounded', 'No end date']]),
       { kind: 'select', name: 'lawful_basis', label: 'Lawful basis, if known', blank: null, options: [['', 'Don’t know'], ['consent', 'Consent'], ['contract', 'Contract'], ['legal_obligation', 'Legal obligation'], ['vital_interests', 'Vital interests'], ['public_task', 'Public task'], ['legitimate_interests', 'Legitimate interests']] },
       { kind: 'text', name: 'retention_period', label: 'How long is the data kept?', placeholder: 'e.g. 24 months after contract end' },
       yesNo('model_training', 'Is the data used to train AI models?'),
@@ -85,12 +91,16 @@ export const STEPS: Step[] = [
       yesNo('encryption_in_transit', 'Is data encrypted while being sent?'),
       yesNo('encryption_at_rest', 'Is data encrypted where it is stored?'),
       { kind: 'text', name: 'encryption_key_ownership', label: 'Who holds the encryption keys?', placeholder: 'e.g. our organisation, the vendor, a cloud provider' },
+      yesNo('safeguard_facts.exporter_controls_encryption_keys', 'Does your organisation (not the vendor) control the keys?', 'Yes only if the vendor cannot use the keys without you, for example keys kept in your own key management system.'),
+      yesNo('safeguard_facts.processing_requires_plaintext', 'Does the service need to read the data unencrypted?', 'For example, a support desk must read tickets; pure storage or backup often does not.'),
       yesNo('vendor_can_access_plaintext', 'Can the vendor read the data unencrypted?', 'Yes if vendor staff or systems can see the data in readable form.'),
       yesNo('pseudonymisation', 'Is the data pseudonymised?', 'Names and direct identifiers replaced by codes, with the key kept separately.'),
+      yesNo('safeguard_facts.subprocessor_can_access_plaintext', 'Can subprocessors read the data unencrypted?', 'For example, a cloud host whose staff could see readable data.'),
       { kind: 'text', name: 'access_controls', label: 'Access controls', placeholder: 'e.g. role-based access, MFA, logging' },
       { kind: 'list', name: 'security_certifications', label: 'Security certifications', placeholder: 'e.g. ISO 27001, SOC 2' },
       { kind: 'text', name: 'data_deletion_capabilities', label: 'How is data deleted?', placeholder: 'e.g. deleted within 30 days of contract end, certificate provided' },
       yesNo('risk_context.government_access_assessment_complete', 'Has foreign government access been assessed?', 'Whether someone has reviewed if authorities in the destination could demand access to this data.'),
+      choice('risk_context.government_access_risk', 'If assessed: how high is that risk?', 'Use the result of that documented review, not the country’s name. The country alone adds no points.', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]),
     ],
   },
   {
@@ -102,6 +112,8 @@ export const STEPS: Step[] = [
       doc('evidence.vendor_privacy_policy', 'Vendor privacy policy'),
       doc('evidence.subprocessor_list', 'Subprocessor list'),
       doc('evidence.security_documentation', 'Security documentation'),
+      yesNo('legal_facts.article_35_dpia_required', 'Is a DPIA required?', 'A Data Protection Impact Assessment is required when processing is likely to result in a high risk to people (GDPR Article 35), for example large-scale special-category data.'),
+      yesNo('legal_facts.article_35_dpia_completed', 'Has the DPIA been completed?', 'Answer only if a DPIA is required or was done anyway.'),
     ],
   },
   { title: 'Review', fields: [] },

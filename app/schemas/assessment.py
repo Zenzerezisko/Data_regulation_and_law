@@ -150,6 +150,18 @@ class AssessmentCreate(BaseModel):
             if context.get("government_access_assessment_complete") in (None, "", "unknown"):
                 context["government_access_assessment_complete"] = access
             data["risk_context"] = context
+
+        # The same question exists in risk_context and safeguard_facts; one
+        # answer fills the other so the two analyzers never disagree.
+        risk = dict(data.get("risk_context") or {})
+        safeguard = dict(data.get("safeguard_facts") or {})
+        a = risk.get("government_access_assessment_complete")
+        b = safeguard.get("third_country_government_access_assessed")
+        known = lambda v: v not in (None, "", "unknown")  # noqa: E731
+        if known(a) and not known(b):
+            data["safeguard_facts"] = {**safeguard, "third_country_government_access_assessed": a}
+        elif known(b) and not known(a):
+            data["risk_context"] = {**risk, "government_access_assessment_complete": b}
         return data
 
     def document_status(self, name: str) -> DocumentStatus:
