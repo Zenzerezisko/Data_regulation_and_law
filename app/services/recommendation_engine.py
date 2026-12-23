@@ -23,6 +23,20 @@ class RecommendationPriority(str, Enum):
     LOW = "low"
 
 
+PRIORITY_RANK = {
+    RecommendationPriority.CRITICAL.value: 0,
+    RecommendationPriority.HIGH.value: 1,
+    RecommendationPriority.MEDIUM.value: 2,
+    RecommendationPriority.LOW.value: 3,
+}
+
+
+def sort_by_priority(items: List, priority_of) -> List:
+    """Critical first. Python's sort is stable, so equal priorities keep their order."""
+
+    return sorted(items, key=lambda item: PRIORITY_RANK.get(priority_of(item), len(PRIORITY_RANK)))
+
+
 class Recommendation(BaseModel):
     """One actionable recommendation, linked to the finding that caused it."""
 
@@ -493,7 +507,7 @@ def generate_recommendations(
                 evidence_required=["Service requirements and feasibility analysis", "Data-flow/remote-access map", "Comparison of onward access and security controls"],
                 suggested_remediation="Compare an EU/EEA or local deployment with the current design, including support access, subprocessors, backups, and onward transfers; select only if it meets the purpose and improves the evidenced risk profile.")
 
-    return RecommendationResult(recommendations=result)
+    return RecommendationResult(recommendations=sort_by_priority(result, lambda r: r.priority.value))
 
 
 def _safeguard_terms(recommendation: str) -> tuple[str, ...]:
