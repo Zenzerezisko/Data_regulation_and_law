@@ -207,6 +207,25 @@ def generate_recommendations(
                 suggested_remediation="Obtain the current list, confirm the authorisation approach, and review flow-down terms and access for each subprocessor.",
             )
 
+    # A claimed adequacy route the knowledge base does not support is the most
+    # urgent transfer issue: the arrangement may rest on a mechanism that does not exist.
+    if transfer_assessment and transfer_assessment.mechanism_conflict and transfer_assessment.status is not TransferStatus.NO_TRANSFER_INDICATED:
+        _append(
+            result, seen,
+            recommendation_id="transfer_adequacy_claim_conflict",
+            action="Resolve the contradiction: an adequacy decision is claimed that the knowledge base does not support",
+            triggering_issue=transfer_assessment.mechanism_conflict,
+            priority=RecommendationPriority.CRITICAL,
+            reason="If no applicable adequacy decision exists, the transfer has no identified Chapter V mechanism. This tool cannot decide which side is right; a qualified reviewer must.",
+            legal_reference="GDPR Articles 44, 45 and 46",
+            evidence_required=[
+                "The specific Commission adequacy decision relied on, and its scope",
+                "Evidence that the recipient and transfer fall within that scope",
+                "If none applies: the Article 46 safeguard or Article 49 derogation actually used",
+            ],
+            suggested_remediation="Check the current Commission adequacy list. If no decision covers this transfer, correct the mechanism answer and put a valid mechanism in place before relying on the transfer.",
+        )
+
     # Transfer analyzer issues can independently trigger fact-gathering actions.
     if transfer_assessment and transfer_assessment.status is TransferStatus.INDETERMINATE:
         _append(

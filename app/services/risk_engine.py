@@ -440,6 +440,8 @@ def assess_risk(
         mechanism = assessment.transfer_mechanism
         if mechanism.value == "unknown":
             add_legal("transfer_mechanism", "Transfer mechanism", legal_cfg["mechanism_unknown"], "A transfer is indicated, but the mechanism is unknown.")
+        elif transfer_assessment.mechanism_conflict:
+            add_legal("adequacy_claim_conflict", "Adequacy claim not supported", legal_cfg["adequacy_claim_without_identified_decision"], "An adequacy decision is claimed but the knowledge base does not support it for this destination; this scores at least as high as reporting no mechanism.")
         elif mechanism.value == "none_identified":
             add_legal("transfer_mechanism", "Transfer mechanism", legal_cfg["mechanism_none_identified"], "A transfer is indicated and no mechanism is identified in the questionnaire; this is uncertainty, not a legal finding.")
         else:
@@ -458,6 +460,8 @@ def assess_risk(
     if transfer_assessment is None or transfer_assessment.status is TransferStatus.INDETERMINATE:
         if assessment.transfer_mechanism.value == "unknown":
             add_legal("transfer_mechanism", "Transfer mechanism", legal_cfg["mechanism_unknown"], "The mechanism field is unknown; no validity conclusion is drawn.")
+        elif transfer_assessment is not None and transfer_assessment.mechanism_conflict:
+            add_legal("adequacy_claim_conflict", "Adequacy claim not supported", legal_cfg["adequacy_claim_without_identified_decision"], "An adequacy decision is claimed but the knowledge base does not support it for this destination.")
 
     for field, factor_id, label, config_key in (
         ("dpa", "dpa_evidence", "Processor contract evidence", "dpa_missing_or_unknown"),

@@ -261,6 +261,18 @@ def _evaluate_rule(
         else:
             reasoning = "The questionnaire lacks the scale, context, monitoring, and risk-screening facts needed to determine whether Article 35 requires a DPIA. Special-category data alone does not automatically establish the Article 35(3)(b) large-scale condition."
             missing.append("Document an Article 35 screening against processing nature, scope, context, purposes, Article 35(3), and applicable authority lists.")
+    elif rule_id in {"article_45", "article_46"} and transfer is not None and transfer.mechanism_conflict:
+        # Checked before the transfer-status branches so the contradiction is
+        # shown even when the transfer classification is still indeterminate.
+        triggers.append("Reported mechanism: adequacy_decision.")
+        if rule_id == "article_45":
+            status = FindingStatus.POTENTIAL_RISK
+            reasoning = transfer.mechanism_conflict
+            missing.append("The specific adequacy decision relied on, with evidence that it is current and covers this recipient and transfer.")
+        else:
+            status = FindingStatus.UNKNOWN
+            reasoning = "The reported adequacy route is not supported by the knowledge base, so Article 46 cannot be set aside. Identify whether an Article 46 safeguard is used."
+            missing.append("Whether an Article 46 safeguard is relied upon, and the supporting terms and evidence.")
     elif rule_id.startswith("article_4"):
         if transfer is None:
             missing.append("Chapter V transfer screening result based on exporter GDPR status, data disclosure, and importer location.")

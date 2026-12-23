@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.assessment import AssessmentCreate
+from app.schemas.assessment import AssessmentCreate, TransferMechanism
 from app.schemas.vendor import GDPRRole, KnowledgeStatus
 from app.services.countries import Country, resolve_country, unrecognised_country_message
 
@@ -76,6 +76,9 @@ class TransferAssessmentResult(BaseModel):
     # ISO 3166-1 alpha-2 code; None when the destination is missing or not
     # recognised. Defaults to None so older saved assessments still load.
     destination_country_code: Optional[str] = None
+    # Set when the reported mechanism contradicts the knowledge base, e.g. an
+    # adequacy decision claimed for a destination with none recorded.
+    mechanism_conflict: Optional[str] = None
     exporter_role: GDPRRole
     importer_role: GDPRRole
     recipient_subject_to_gdpr_article_3: KnowledgeStatus
@@ -128,6 +131,39 @@ def _adequacy(
     if reported_coverage is KnowledgeStatus.NO:
         return AdequacyStatus.CONDITIONAL_SCOPE_REPORTED_NOT_COVERED, scope
     return AdequacyStatus.CONDITIONAL_SCOPE_REQUIRES_VERIFICATION, scope
+
+
+def _adequacy_claim_conflict(
+    assessment: AssessmentCreate,
+    status: "TransferStatus",
+    destination: Optional[Country],
+    destination_is_eu_eea: bool,
+    adequacy_status: AdequacyStatus,
+    rules: Dict[str, Any],
+) -> Optional[str]:
+    """Describe a contradiction between a claimed adequacy route and the knowledge base."""
+
+    if (
+        assessment.transfer_mechanism is not TransferMechanism.ADEQUACY_DECISION
+        or status is TransferStatus.NO_TRANSFER_INDICATED
+        or destination is None
+        or destination_is_eu_eea
+    ):
+        return None
+    kb = f"knowledge base version {rules['knowledge_base_version']}, last verified {rules['last_verified']}"
+    if adequacy_status is AdequacyStatus.NO_DECISION_IDENTIFIED_IN_KNOWLEDGE_BASE:
+        return (
+            f"Contradiction: the questionnaire says this transfer relies on an adequacy decision, but the {kb} "
+            f"records no adequacy decision for {destination.name} ({destination.code}). Either the mechanism "
+            "answer is wrong or the knowledge base is out of date. Until this is resolved, no transfer mechanism is established."
+        )
+    if adequacy_status is AdequacyStatus.CONDITIONAL_SCOPE_REPORTED_NOT_COVERED:
+        return (
+            f"Contradiction: the questionnaire says this transfer relies on an adequacy decision, but also reports "
+            f"that the recipient is outside the scope-limited adequacy decision for {destination.name} ({destination.code}). "
+            "Until this is resolved, no transfer mechanism is established."
+        )
+    return None
 
 
 def _build_onward_transfers(assessment: AssessmentCreate) -> List[OnwardTransfer]:
@@ -250,6 +286,13 @@ def analyze_transfer(
         elif adequacy_status is AdequacyStatus.CONDITIONAL_SCOPE_REPORTED_NOT_COVERED:
             reasoning.append("The questionnaire reports that the recipient is outside the destination's scope-limited adequacy framework.")
 
+    mechanism_conflict = _adequacy_claim_conflict(
+        assessment, status, destination_entry, destination_is_eu_eea, adequacy_status, rules
+    )
+    if mechanism_conflict:
+        reasoning.append(mechanism_conflict)
+        review.insert(0, "Resolve the contradiction between the reported adequacy decision and the knowledge base before relying on this transfer.")
+
     if assessment.subprocessors or (assessment.vendor_questionnaire and assessment.vendor_questionnaire.subprocessors):
         reasoning.append("Named subprocessors are listed as possible onward recipients. Their legal entities, countries, access, and transfer routes require verification.")
         review.append("Map each subprocessor to its legal entity, processing role, locations, remote access, and onward transfer mechanism.")
@@ -288,6 +331,7 @@ def analyze_transfer(
         status=status,
         destination_country=destination,
         destination_country_code=destination_entry.code if destination_entry else None,
+        mechanism_conflict=mechanism_conflict,
         exporter_role=exporter_role,
         importer_role=importer_role,
         recipient_subject_to_gdpr_article_3=context.recipient_subject_to_gdpr_article_3,
