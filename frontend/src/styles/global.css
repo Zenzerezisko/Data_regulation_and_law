@@ -32,3 +32,7 @@
 .country-facts .country-tag{margin-left:0}
 .step-intro{margin:8px 0 0;max-width:62ch;font-size:14px;color:var(--secondary);line-height:1.5}
 .show-all{margin-top:16px}
+.demo-notice{display:flex;align-items:center;gap:10px;margin:0 32px;padding:10px 14px;border:1px solid #6b5420;border-radius:8px;background:#211b0c;color:#f5d48a}
+.demo-notice p{margin:0;font-size:14px;line-height:1.45}
+.demo-notice strong{color:#ffe3a3}
+@media (max-width:760px){.demo-notice{margin:0 16px}}

@@ -35,3 +35,12 @@ describe('no placeholder content (Phase 2 bug 5)', () => {
     expect(document.body.textContent).not.toMatch(/placeholder|JD|Analyst|Demo workspace/i);
   });
 });
+
+describe('demo notice (Phase 2 bug 9)', () => {
+  it.each(['/', '/assessments/new', '/assessments'])('warns on %s that this is a public demo', (path) => {
+    renderAt(path, <AppShell><p>page</p></AppShell>);
+    const notice = screen.getByRole('note', { name: 'Demo notice' });
+    expect(notice).toHaveTextContent('Demo: do not enter real personal data');
+    expect(notice).toHaveTextContent('Anyone with the link can see saved assessments');
+  });
+});
